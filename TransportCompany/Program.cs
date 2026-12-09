@@ -110,8 +110,12 @@ namespace TransportCompany
         static void ShowDeliveryCostTable()
         {
             Console.WriteLine("=== Таблиця вартості перевезення залежно від відстані ===");
-            Console.WriteLine("(Базова подача авто: 450 грн + 28.5 грн/км + коефіцієнт за складність маршруту)\n");
-            PrintDeliveryCostTable(10.0, 100.0, 10.5);
+            double from = ReadDouble("Початкова відстань (км, 1..5000): ", 1.0, 5000.0);
+            double to = ReadDouble($"Кінцева відстань (км, {from}..10000): ", from, 10000.0);
+            double step = ReadDouble("Крок (км, 0.5..1000): ", 0.5, 1000.0);
+
+            Console.WriteLine();
+            PrintDeliveryCostTable(from, to, step);
         }
 
         static void PrintDeliveryCostTable(double from, double to, double step)
@@ -140,20 +144,8 @@ namespace TransportCompany
         static void ShowCargoWorkloadTable()
         {
             Console.WriteLine("=== Обсяг перевезених вантажів (тонн) по авто та днях ===");
-
-            Console.Write("Введіть кількість автомобілів (рядків): ");
-            if (!int.TryParse(Console.ReadLine(), out int rows) || rows <= 0)
-            {
-                Console.WriteLine("Помилка: кількість рядків має бути цілим числом, більшим за 0.");
-                return;
-            }
-
-            Console.Write("Введіть кількість робочих днів (стовпців): ");
-            if (!int.TryParse(Console.ReadLine(), out int cols) || cols <= 0)
-            {
-                Console.WriteLine("Помилка: кількість стовпців має бути цілим числом, більшим за 0.");
-                return;
-            }
+            int rows = ReadInt("Введіть кількість автомобілів (1..30): ", 1, 30);
+            int cols = ReadInt("Введіть кількість робочих днів (1..31): ", 1, 31);
 
             Console.WriteLine();
             PrintCargoWorkloadTable(rows, cols);
