@@ -51,6 +51,7 @@ namespace TransportCompany
 
                         Pause();
                         break;
+                    case "7": RunValueVsRefDemo(); Pause(); break;
                     case "0": running = false; break;
                     default: Console.WriteLine("Немає такого пункту."); Pause(); break;
                 }
@@ -66,6 +67,7 @@ namespace TransportCompany
             Console.WriteLine("4 — Додати значення");
             Console.WriteLine("5 — Видалити за номером");
             Console.WriteLine("6 — Показати статистику");
+            Console.WriteLine("7 — Дослід: значення проти посилання");
             Console.WriteLine("0 — Вихід");
             Console.Write("\nВаш вибір: ");
         }
@@ -215,6 +217,27 @@ namespace TransportCompany
             }
 
             return true;
+        }
+
+        static void TryChangeInt(int number)
+        {
+            number += 100;
+        }
+
+        static void ChangeFirstElement(int[] numbers)
+        {
+            numbers[0] += 100;
+        }
+
+        static void RunValueVsRefDemo()
+        {
+            int tripCount = 50;
+            int[] tripDistances = { 50, 70, 90 };
+
+            Console.WriteLine($"До виклику: tripCount = {tripCount}, tripDistances[0] = {tripDistances[0]}");
+            TryChangeInt(tripCount);
+            ChangeFirstElement(tripDistances);
+            Console.WriteLine($"Після виклику: tripCount = {tripCount}, tripDistances[0] = {tripDistances[0]}");
         }
 
         static double CalculateDeliveryCost(double distance)
