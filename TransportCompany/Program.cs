@@ -88,7 +88,64 @@ namespace TransportCompany
 
         static void ShowCargoWorkloadTable()
         {
-            Console.WriteLine("Функція ще в розробці.");
+            Console.WriteLine("=== Обсяг перевезених вантажів (тонн) по авто та днях ===");
+
+            Console.Write("Введіть кількість автомобілів (рядків): ");
+            if (!int.TryParse(Console.ReadLine(), out int rows) || rows <= 0)
+            {
+                Console.WriteLine("Помилка: кількість рядків має бути цілим числом, більшим за 0.");
+                return;
+            }
+
+            Console.Write("Введіть кількість робочих днів (стовпців): ");
+            if (!int.TryParse(Console.ReadLine(), out int cols) || cols <= 0)
+            {
+                Console.WriteLine("Помилка: кількість стовпців має бути цілим числом, більшим за 0.");
+                return;
+            }
+
+            Console.WriteLine();
+
+            Console.Write($"{"Авто / День",-12}");
+            for (int col = 1; col <= cols; col++)
+            {
+                Console.Write($"{"День " + col,10}");
+            }
+            Console.WriteLine($"{"Разом",12}");
+            Console.WriteLine(new string('-', 12 + cols * 10 + 12));
+
+            double grandTotal = 0;
+
+            for (int row = 1; row <= rows; row++)
+            {
+                Console.Write($"{"Авто #" + row,-12}");
+                double rowSum = 0;
+
+                for (int col = 1; col <= cols; col++)
+                {
+                    double tons = Math.Round(3.5 + (row * 1.4 + col * 0.9) % 8.5, 1);
+                    rowSum += tons;
+                    Console.Write($"{tons,10:F1}");
+                }
+
+                grandTotal += rowSum;
+                Console.WriteLine($"{rowSum,12:F1}");
+            }
+
+            Console.WriteLine(new string('-', 12 + cols * 10 + 12));
+
+            Console.Write($"{"Всього",-12}");
+            for (int col = 1; col <= cols; col++)
+            {
+                double colSum = 0;
+                for (int row = 1; row <= rows; row++)
+                {
+                    double tons = Math.Round(3.5 + (row * 1.4 + col * 0.9) % 8.5, 1);
+                    colSum += tons;
+                }
+                Console.Write($"{colSum,10:F1}");
+            }
+            Console.WriteLine($"{grandTotal,12:F1}");
         }
 
         static void Pause()
