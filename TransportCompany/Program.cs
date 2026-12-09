@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Text;
 
 namespace TransportCompany
@@ -42,10 +43,12 @@ namespace TransportCompany
                         PrintValues(distances, count);
                         Statistics(distances, count, out double sum, out double average);
                         Console.WriteLine($"Сумарний пробіг: {sum:F1} км | Середній: {average:F1} км");
+
                         if (FindMax(distances, count, out double maxValue, out int maxNumber))
                             Console.WriteLine($"Найдовший рейс: №{maxNumber} — {maxValue:F1} км");
                         else
                             Console.WriteLine("Масив порожній: максимум не визначено.");
+
                         Pause();
                         break;
                     case "0": running = false; break;
@@ -174,6 +177,7 @@ namespace TransportCompany
             {
                 Console.WriteLine($"{i + 1,4} | {values[i],15:F1}");
             }
+
             Console.WriteLine();
         }
 
@@ -221,6 +225,7 @@ namespace TransportCompany
         static void ShowDeliveryCostTable()
         {
             Console.WriteLine("=== Таблиця вартості перевезення залежно від відстані ===");
+
             double from = ReadDouble("Початкова відстань (км, 1..5000): ", 1.0, 5000.0);
             double to = ReadDouble($"Кінцева відстань (км, {from}..10000): ", from, 10000.0);
             double step = ReadDouble("Крок (км, 0.5..1000): ", 0.5, 1000.0);
@@ -255,6 +260,7 @@ namespace TransportCompany
         static void ShowCargoWorkloadTable()
         {
             Console.WriteLine("=== Обсяг перевезених вантажів (тонн) по авто та днях ===");
+
             int rows = ReadInt("Введіть кількість автомобілів (1..30): ", 1, 30);
             int cols = ReadInt("Введіть кількість робочих днів (1..31): ", 1, 31);
 
@@ -265,10 +271,12 @@ namespace TransportCompany
         static void PrintCargoWorkloadTable(int rows, int cols)
         {
             Console.Write($"{"Авто / День",-12}");
+
             for (int col = 1; col <= cols; col++)
             {
                 Console.Write($"{"День " + col,10}");
             }
+
             Console.WriteLine($"{"Разом",12}");
             Console.WriteLine(new string('-', 12 + cols * 10 + 12));
 
@@ -283,3 +291,37 @@ namespace TransportCompany
                 {
                     double tons = CalculateCargoTons(row, col);
                     rowSum += tons;
+                    Console.Write($"{tons,10:F1}");
+                }
+
+                grandTotal += rowSum;
+                Console.WriteLine($"{rowSum,12:F1}");
+            }
+
+            Console.WriteLine(new string('-', 12 + cols * 10 + 12));
+
+            Console.Write($"{"Всього",-12}");
+
+            for (int col = 1; col <= cols; col++)
+            {
+                double colSum = 0;
+
+                for (int row = 1; row <= rows; row++)
+                {
+                    colSum += CalculateCargoTons(row, col);
+                }
+
+                Console.Write($"{colSum,10:F1}");
+            }
+
+            Console.WriteLine($"{grandTotal,12:F1}");
+        }
+
+        static void Pause()
+        {
+            Console.WriteLine("\nНатисніть будь-яку клавішу, щоб повернутися в меню...");
+            Console.ReadKey(true);
+            Console.Clear();
+        }
+    }
+}
