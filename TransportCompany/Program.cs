@@ -41,13 +41,23 @@ class Program
 
             switch (choice)
             {
+                case "1":
+                    ShowTrips(
+                        tripIds, drivers, vehicles, origins, destinationIds,
+                        dates, distances, cargoWeights, fuelUsages, count);
+                    break;
                 case "2":
                     AddTrip(
                         tripIds, drivers, vehicles, origins, destinationIds,
                         dates, distances, cargoWeights, fuelUsages,
                         ref count, ref nextId);
                     break;
-                case "1":
+                case "10":
+                    SeedTrips(
+                        tripIds, drivers, vehicles, origins, destinationIds,
+                        dates, distances, cargoWeights, fuelUsages,
+                        ref count, ref nextId);
+                    break;
                 case "3":
                 case "4":
                 case "5":
@@ -55,7 +65,6 @@ class Program
                 case "7":
                 case "8":
                 case "9":
-                case "10":
                     Console.WriteLine("Поки не зроблено.");
                     break;
                 case "0":
@@ -111,6 +120,92 @@ class Program
         nextId++;
 
         Console.WriteLine($"Додано рейс №{tripIds[count - 1]}.");
+    }
+
+    static void ShowTrips(
+        int[] tripIds,
+        string[] drivers,
+        string[] vehicles,
+        string[] origins,
+        int[] destinationIds,
+        DateTime[] dates,
+        double[] distances,
+        double[] cargoWeights,
+        string[] fuelUsages,
+        int count)
+    {
+        if (count == 0)
+        {
+            Console.WriteLine("Записів поки немає.");
+            return;
+        }
+
+        Console.WriteLine(
+            $"{"№",4} {"Водій",-16} {"Автомобіль",-14} {"Звідки",-12} {"Куди",5} {"Дата",11} {"Км",8} {"Вантаж",8} {"Пальне",8}");
+
+        for (int i = 0; i < count; i++)
+        {
+            Console.WriteLine(
+                $"{tripIds[i],4} {drivers[i],-16} {vehicles[i],-14} {origins[i],-12} {destinationIds[i],5} {dates[i]:dd.MM.yyyy} {distances[i],8:F1} {cargoWeights[i],8:F1} {fuelUsages[i],8}");
+        }
+
+        Console.WriteLine($"\nЗаписів: {count}.");
+    }
+
+    static void SeedTrips(
+        int[] tripIds,
+        string[] drivers,
+        string[] vehicles,
+        string[] origins,
+        int[] destinationIds,
+        DateTime[] dates,
+        double[] distances,
+        double[] cargoWeights,
+        string[] fuelUsages,
+        ref int count,
+        ref int nextId)
+    {
+        string[] sampleDrivers = { "Коваль О.", "Мельник І.", "Савчук П.", "Бойко В.", "Ткач М.", "Гнатів Р." };
+        string[] sampleVehicles = { "AO1234BC", "AO5678BK", "AO1234BC", "AO9012BM", "AO5678BK", "AO1234BC" };
+        string[] sampleOrigins = { "Ужгород", "Мукачево", "Ужгород", "Львів", "Стрий", "Ужгород" };
+        int[] sampleDestinations = { 1, 2, 3, 1, 4, 2 };
+        DateTime[] sampleDates =
+        {
+            new DateTime(2026, 11, 10),
+            new DateTime(2026, 11, 12),
+            new DateTime(2026, 11, 15),
+            new DateTime(2026, 11, 18),
+            new DateTime(2026, 11, 21),
+            new DateTime(2026, 11, 25)
+        };
+        double[] sampleDistances = { 260, 180, 420, 310, 220, 150 };
+        double[] sampleWeights = { 12.5, 8.0, 18.2, 14.0, 9.5, 11.0 };
+        string[] sampleFuels = { "78", "48.6", "130.2", "99.2", "61.6", "45" };
+
+        int added = 0;
+        for (int i = 0; i < sampleDrivers.Length; i++)
+        {
+            if (count == Capacity)
+            {
+                break;
+            }
+
+            tripIds[count] = nextId;
+            drivers[count] = sampleDrivers[i];
+            vehicles[count] = sampleVehicles[i];
+            origins[count] = sampleOrigins[i];
+            destinationIds[count] = sampleDestinations[i];
+            dates[count] = sampleDates[i];
+            distances[count] = sampleDistances[i];
+            cargoWeights[count] = sampleWeights[i];
+            fuelUsages[count] = sampleFuels[i];
+
+            count++;
+            nextId++;
+            added++;
+        }
+
+        Console.WriteLine(added == 0 ? "Сховище вже заповнене." : $"Додано тестових рейсів: {added}.");
     }
 
     static string ReadText(string prompt)
