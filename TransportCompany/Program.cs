@@ -1,5 +1,4 @@
-﻿
-using System;
+﻿using System;
 using System.Globalization;
 using System.Text;
 
@@ -57,12 +56,16 @@ class Program
                         dates, distances, cargoWeights, fuelUsages, count);
                     break;
 
+                case "4":
+                    EditTrip(tripIds, drivers, vehicles, origins, destinationIds,
+                        dates, distances, cargoWeights, fuelUsages, count);
+                    break;
+
                 case "10":
                     SeedTrips(tripIds, drivers, vehicles, origins, destinationIds,
                         dates, distances, cargoWeights, fuelUsages, ref count, ref nextId);
                     break;
 
-                case "4":
                 case "5":
                 case "6":
                 case "7":
@@ -130,6 +133,142 @@ class Program
         nextId++;
 
         Console.WriteLine($"Додано рейс №{tripIds[count - 1]}.");
+    }
+
+    static void EditTrip(
+        int[] tripIds,
+        string[] drivers,
+        string[] vehicles,
+        string[] origins,
+        int[] destinationIds,
+        DateTime[] dates,
+        double[] distances,
+        double[] cargoWeights,
+        string[] fuelUsages,
+        int count)
+    {
+        if (count == 0)
+        {
+            Console.WriteLine("Сховище порожнє.");
+            return;
+        }
+
+        int id = ReadInt("Номер рейсу: ", 1, int.MaxValue);
+        int index = FindIndexById(tripIds, count, id);
+
+        if (index == -1)
+        {
+            Console.WriteLine($"Рейсу №{id} немає.");
+            return;
+        }
+
+        Console.WriteLine("Порожній Enter лишає поле без змін.");
+
+        drivers[index] = EditText("Водій", drivers[index]);
+        vehicles[index] = EditText("Автомобіль", vehicles[index]);
+        origins[index] = EditText("Пункт відправлення", origins[index]);
+        destinationIds[index] = EditInt("Код пункту призначення", destinationIds[index], 1, 20);
+        dates[index] = EditDate("Дата", dates[index]);
+        distances[index] = EditDouble("Відстань, км", distances[index], 0.1, 100000);
+        cargoWeights[index] = EditDouble("Вага вантажу, т", cargoWeights[index], 0, 200);
+        fuelUsages[index] = EditFuelText("Витрата пального, л", fuelUsages[index]);
+
+        Console.WriteLine($"Рейс №{tripIds[index]} оновлено.");
+    }
+
+    static string EditText(string label, string current)
+    {
+        while (true)
+        {
+            Console.Write($"{label} [{current}]: ");
+            string input = (Console.ReadLine() ?? "").Trim();
+
+            if (input.Length == 0)
+                return current;
+
+            if (input.Length >= 2)
+                return input;
+
+            Console.WriteLine("Потрібен текст не коротший за 2 символи.");
+        }
+    }
+
+    static int EditInt(string label, int current, int min, int max)
+    {
+        while (true)
+        {
+            Console.Write($"{label} [{current}]: ");
+            string input = (Console.ReadLine() ?? "").Trim();
+
+            if (input.Length == 0)
+                return current;
+
+            if (int.TryParse(input, out int value) &&
+                value >= min && value <= max)
+                return value;
+
+            Console.WriteLine($"Потрібне ціле число від {min} до {max}.");
+        }
+    }
+
+    static double EditDouble(string label, double current, double min, double max)
+    {
+        while (true)
+        {
+            Console.Write($"{label} [{current:F1}]: ");
+            string input = (Console.ReadLine() ?? "").Trim();
+
+            if (input.Length == 0)
+                return current;
+
+            if (TryParseNumber(input, out double value) &&
+                value >= min && value <= max)
+                return value;
+
+            Console.WriteLine($"Потрібне число від {min} до {max}.");
+        }
+    }
+
+    static string EditFuelText(string label, string current)
+    {
+        while (true)
+        {
+            Console.Write($"{label} [{current}]: ");
+            string input = (Console.ReadLine() ?? "").Trim();
+
+            if (input.Length == 0)
+                return current;
+
+            if (TryParseNumber(input, out double value) &&
+                value >= 0 && value <= 50000)
+                return value.ToString("0.##", CultureInfo.InvariantCulture);
+
+            Console.WriteLine("Введіть невід'ємну витрату пального в літрах.");
+        }
+    }
+
+    static DateTime EditDate(string label, DateTime current)
+    {
+        while (true)
+        {
+            Console.Write($"{label} [{current:dd.MM.yyyy}]: ");
+            string input = (Console.ReadLine() ?? "").Trim();
+
+            if (input.Length == 0)
+                return current;
+
+            bool ok = DateTime.TryParseExact(
+                input,
+                "dd.MM.yyyy",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out DateTime date);
+
+            if (ok && date.Year >= 1900 && date.Date <= DateTime.Today)
+                return date;
+
+            Console.WriteLine("Потрібна реальна дата у форматі дд.мм.рррр, не в майбутньому.");
+        }
     }
 
     static void ShowTrips(
