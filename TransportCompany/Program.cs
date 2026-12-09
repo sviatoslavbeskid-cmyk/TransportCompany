@@ -14,40 +14,29 @@ namespace TransportCompany
 
             while (running)
             {
-                Console.WriteLine("=== Транспортна компанія ===");
-                Console.WriteLine("1 — Довідка про систему та поля сутності");
-                Console.WriteLine("2 — Розрахунок вартості перевезення за відстанню (табулювання)");
-                Console.WriteLine("3 — Зведена таблиця вантажообігу (вкладені цикли)");
-                Console.WriteLine("0 — Вихід");
-                Console.Write("\nВаш вибір: ");
-
+                ShowMenu();
                 string choice = Console.ReadLine();
                 Console.WriteLine();
 
                 switch (choice)
                 {
-                    case "1":
-                        ShowAbout();
-                        Pause();
-                        break;
-                    case "2":
-                        ShowDeliveryCostTable();
-                        Pause();
-                        break;
-                    case "3":
-                        ShowCargoWorkloadTable();
-                        Pause();
-                        break;
-                    case "0":
-                        running = false;
-                        Console.WriteLine("Роботу завершено. До побачення!");
-                        break;
-                    default:
-                        Console.WriteLine("Помилка: такого пункту меню не існує. Спробуйте ще раз.");
-                        Pause();
-                        break;
+                    case "1": ShowAbout(); Pause(); break;
+                    case "2": ShowDeliveryCostTable(); Pause(); break;
+                    case "3": ShowCargoWorkloadTable(); Pause(); break;
+                    case "0": running = false; break;
+                    default: Console.WriteLine("Немає такого пункту."); Pause(); break;
                 }
             }
+        }
+
+        static void ShowMenu()
+        {
+            Console.WriteLine("=== Транспортна компанія ===");
+            Console.WriteLine("1 — Довідка про систему та поля сутності");
+            Console.WriteLine("2 — Розрахунок вартості перевезення за відстанню (табулювання)");
+            Console.WriteLine("3 — Зведена таблиця вантажообігу (вкладені цикли)");
+            Console.WriteLine("0 — Вихід");
+            Console.Write("\nВаш вибір: ");
         }
 
         static void ShowAbout()
@@ -67,23 +56,39 @@ namespace TransportCompany
             Console.WriteLine("\nПідсумкова величина: витрата пального на 100 км по кожному автомобілю.");
         }
 
+        static double CalculateDeliveryCost(double distance)
+        {
+            return 450.0 + distance * 28.5 + Math.Sqrt(distance) * 15.0;
+        }
+
         static void ShowDeliveryCostTable()
         {
             Console.WriteLine("=== Таблиця вартості перевезення залежно від відстані ===");
             Console.WriteLine("(Базова подача авто: 450 грн + 28.5 грн/км + коефіцієнт за складність маршруту)\n");
+            PrintDeliveryCostTable(10.0, 100.0, 10.5);
+        }
 
-            double from = 10.0;
-            double to = 100.0;
-            double step = 10.5;
+        static void PrintDeliveryCostTable(double from, double to, double step)
+        {
+            if (step <= 0 || from > to)
+            {
+                Console.WriteLine("Некоректні межі або крок табулювання.");
+                return;
+            }
 
             Console.WriteLine($"{"Відстань (км)",15} | {"Вартість (грн)",16}");
             Console.WriteLine(new string('-', 34));
 
             for (double distance = from; distance <= to + 1e-9; distance += step)
             {
-                double cost = 450.0 + distance * 28.5 + Math.Sqrt(distance) * 15.0;
+                double cost = CalculateDeliveryCost(distance);
                 Console.WriteLine($"{distance,15:F2} | {cost,16:F2}");
             }
+        }
+
+        static double CalculateCargoTons(int row, int col)
+        {
+            return Math.Round(3.5 + (row * 1.4 + col * 0.9) % 8.5, 1);
         }
 
         static void ShowCargoWorkloadTable()
@@ -105,7 +110,11 @@ namespace TransportCompany
             }
 
             Console.WriteLine();
+            PrintCargoWorkloadTable(rows, cols);
+        }
 
+        static void PrintCargoWorkloadTable(int rows, int cols)
+        {
             Console.Write($"{"Авто / День",-12}");
             for (int col = 1; col <= cols; col++)
             {
@@ -123,7 +132,7 @@ namespace TransportCompany
 
                 for (int col = 1; col <= cols; col++)
                 {
-                    double tons = Math.Round(3.5 + (row * 1.4 + col * 0.9) % 8.5, 1);
+                    double tons = CalculateCargoTons(row, col);
                     rowSum += tons;
                     Console.Write($"{tons,10:F1}");
                 }
@@ -140,8 +149,7 @@ namespace TransportCompany
                 double colSum = 0;
                 for (int row = 1; row <= rows; row++)
                 {
-                    double tons = Math.Round(3.5 + (row * 1.4 + col * 0.9) % 8.5, 1);
-                    colSum += tons;
+                    colSum += CalculateCargoTons(row, col);
                 }
                 Console.Write($"{colSum,10:F1}");
             }
