@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Globalization;
 using System.Text;
 
@@ -42,22 +43,23 @@ class Program
             switch (choice)
             {
                 case "1":
-                    ShowTrips(
-                        tripIds, drivers, vehicles, origins, destinationIds,
-                        dates, distances, cargoWeights, fuelUsages, count);
+                    ShowTrips(tripIds, drivers, vehicles, origins,
+                        destinationIds, dates, distances, cargoWeights,
+                        fuelUsages, count);
                     break;
+
                 case "2":
-                    AddTrip(
-                        tripIds, drivers, vehicles, origins, destinationIds,
-                        dates, distances, cargoWeights, fuelUsages,
-                        ref count, ref nextId);
+                    AddTrip(tripIds, drivers, vehicles, origins,
+                        destinationIds, dates, distances, cargoWeights,
+                        fuelUsages, ref count, ref nextId);
                     break;
+
                 case "10":
-                    SeedTrips(
-                        tripIds, drivers, vehicles, origins, destinationIds,
-                        dates, distances, cargoWeights, fuelUsages,
-                        ref count, ref nextId);
+                    SeedTrips(tripIds, drivers, vehicles, origins,
+                        destinationIds, dates, distances, cargoWeights,
+                        fuelUsages, ref count, ref nextId);
                     break;
+
                 case "3":
                 case "4":
                 case "5":
@@ -67,8 +69,10 @@ class Program
                 case "9":
                     Console.WriteLine("Поки не зроблено.");
                     break;
+
                 case "0":
                     return;
+
                 default:
                     Console.WriteLine("Невідомий пункт меню.");
                     break;
@@ -79,17 +83,10 @@ class Program
     }
 
     static void AddTrip(
-        int[] tripIds,
-        string[] drivers,
-        string[] vehicles,
-        string[] origins,
-        int[] destinationIds,
-        DateTime[] dates,
-        double[] distances,
-        double[] cargoWeights,
-        string[] fuelUsages,
-        ref int count,
-        ref int nextId)
+        int[] tripIds, string[] drivers, string[] vehicles,
+        string[] origins, int[] destinationIds, DateTime[] dates,
+        double[] distances, double[] cargoWeights,
+        string[] fuelUsages, ref int count, ref int nextId)
     {
         if (count == Capacity)
         {
@@ -123,16 +120,10 @@ class Program
     }
 
     static void ShowTrips(
-        int[] tripIds,
-        string[] drivers,
-        string[] vehicles,
-        string[] origins,
-        int[] destinationIds,
-        DateTime[] dates,
-        double[] distances,
-        double[] cargoWeights,
-        string[] fuelUsages,
-        int count)
+        int[] tripIds, string[] drivers, string[] vehicles,
+        string[] origins, int[] destinationIds, DateTime[] dates,
+        double[] distances, double[] cargoWeights,
+        string[] fuelUsages, int count)
     {
         if (count == 0)
         {
@@ -150,27 +141,82 @@ class Program
         }
 
         Console.WriteLine($"\nЗаписів: {count}.");
+        Console.WriteLine("Витрата пального на 100 км по автомобілях:");
+
+        for (int i = 0; i < count; i++)
+        {
+            bool alreadyPrinted = false;
+
+            for (int j = 0; j < i; j++)
+            {
+                if (vehicles[j] == vehicles[i])
+                {
+                    alreadyPrinted = true;
+                    break;
+                }
+            }
+
+            if (alreadyPrinted)
+                continue;
+
+            double per100Km = CalcFuelPer100KmForVehicle(
+                vehicles, distances, fuelUsages, count, vehicles[i]);
+
+            Console.WriteLine($"  {vehicles[i]}: {per100Km:F2} л / 100 км");
+        }
+    }
+
+    static double CalcFuelPer100KmForVehicle(
+        string[] vehicles, double[] distances,
+        string[] fuelUsages, int count, string targetVehicle)
+    {
+        if (count == 0)
+            return 0;
+
+        double totalDistance = 0;
+        double totalFuel = 0;
+
+        for (int i = 0; i < count; i++)
+        {
+            if (vehicles[i] != targetVehicle)
+                continue;
+
+            totalDistance += distances[i];
+
+            if (TryParseNumber(fuelUsages[i], out double fuel))
+                totalFuel += fuel;
+        }
+
+        if (totalDistance <= 0)
+            return 0;
+
+        return (totalFuel / totalDistance) * 100.0;
     }
 
     static void SeedTrips(
-        int[] tripIds,
-        string[] drivers,
-        string[] vehicles,
-        string[] origins,
-        int[] destinationIds,
-        DateTime[] dates,
-        double[] distances,
-        double[] cargoWeights,
-        string[] fuelUsages,
-        ref int count,
-        ref int nextId)
+        int[] tripIds, string[] drivers, string[] vehicles,
+        string[] origins, int[] destinationIds, DateTime[] dates,
+        double[] distances, double[] cargoWeights,
+        string[] fuelUsages, ref int count, ref int nextId)
     {
-        string[] sampleDrivers = { "Коваль О.", "Мельник І.", "Савчук П.", "Бойко В.", "Ткач М.", "Гнатів Р." };
-        string[] sampleVehicles = { "AO1234BC", "AO5678BK", "AO1234BC", "AO9012BM", "AO5678BK", "AO1234BC" };
-        string[] sampleOrigins = { "Ужгород", "Мукачево", "Ужгород", "Львів", "Стрий", "Ужгород" };
+        string[] sampleDrivers = {
+            "Коваль О.", "Мельник І.", "Савчук П.",
+            "Бойко В.", "Ткач М.", "Гнатів Р."
+        };
+
+        string[] sampleVehicles = {
+            "AO1234BC", "AO5678BK", "AO1234BC",
+            "AO9012BM", "AO5678BK", "AO1234BC"
+        };
+
+        string[] sampleOrigins = {
+            "Ужгород", "Мукачево", "Ужгород",
+            "Львів", "Стрий", "Ужгород"
+        };
+
         int[] sampleDestinations = { 1, 2, 3, 1, 4, 2 };
-        DateTime[] sampleDates =
-        {
+
+        DateTime[] sampleDates = {
             new DateTime(2026, 11, 10),
             new DateTime(2026, 11, 12),
             new DateTime(2026, 11, 15),
@@ -178,17 +224,17 @@ class Program
             new DateTime(2026, 11, 21),
             new DateTime(2026, 11, 25)
         };
+
         double[] sampleDistances = { 260, 180, 420, 310, 220, 150 };
         double[] sampleWeights = { 12.5, 8.0, 18.2, 14.0, 9.5, 11.0 };
         string[] sampleFuels = { "78", "48.6", "130.2", "99.2", "61.6", "45" };
 
         int added = 0;
+
         for (int i = 0; i < sampleDrivers.Length; i++)
         {
             if (count == Capacity)
-            {
                 break;
-            }
 
             tripIds[count] = nextId;
             drivers[count] = sampleDrivers[i];
@@ -205,7 +251,9 @@ class Program
             added++;
         }
 
-        Console.WriteLine(added == 0 ? "Сховище вже заповнене." : $"Додано тестових рейсів: {added}.");
+        Console.WriteLine(added == 0
+            ? "Сховище вже заповнене."
+            : $"Додано тестових рейсів: {added}.");
     }
 
     static string ReadText(string prompt)
@@ -216,9 +264,7 @@ class Program
             string input = (Console.ReadLine() ?? "").Trim();
 
             if (input.Length >= 2)
-            {
                 return input;
-            }
 
             Console.WriteLine("Потрібен текст не коротший за 2 символи.");
         }
@@ -231,10 +277,9 @@ class Program
             Console.Write(prompt);
             string input = (Console.ReadLine() ?? "").Trim();
 
-            if (int.TryParse(input, out int value) && value >= min && value <= max)
-            {
+            if (int.TryParse(input, out int value) &&
+                value >= min && value <= max)
                 return value;
-            }
 
             Console.WriteLine($"Потрібне ціле число від {min} до {max}.");
         }
@@ -247,10 +292,9 @@ class Program
             Console.Write(prompt);
             string input = (Console.ReadLine() ?? "").Trim();
 
-            if (TryParseNumber(input, out double value) && value >= min && value <= max)
-            {
+            if (TryParseNumber(input, out double value) &&
+                value >= min && value <= max)
                 return value;
-            }
 
             Console.WriteLine($"Потрібне число від {min} до {max}.");
         }
@@ -263,12 +307,15 @@ class Program
             Console.Write(prompt);
             string input = (Console.ReadLine() ?? "").Trim();
 
-            if (TryParseNumber(input, out double value) && value >= 0 && value <= 50000)
+            if (TryParseNumber(input, out double value) &&
+                value >= 0 && value <= 50000)
             {
-                return value.ToString("0.##", CultureInfo.InvariantCulture);
+                return value.ToString(
+                    "0.##", CultureInfo.InvariantCulture);
             }
 
-            Console.WriteLine("Введіть невід'ємну витрату пального в літрах (наприклад, 78.5).");
+            Console.WriteLine(
+                "Введіть невід'ємну витрату пального в літрах (наприклад, 78.5).");
         }
     }
 
@@ -286,18 +333,19 @@ class Program
                 DateTimeStyles.None,
                 out DateTime date);
 
-            if (ok && date.Year >= 1900 && date.Date <= DateTime.Today)
-            {
+            if (ok && date.Year >= 1900 &&
+                date.Date <= DateTime.Today)
                 return date;
-            }
 
-            Console.WriteLine("Потрібна реальна дата у форматі дд.мм.рррр, не в майбутньому.");
+            Console.WriteLine(
+                "Потрібна реальна дата у форматі дд.мм.рррр, не в майбутньому.");
         }
     }
 
     static bool TryParseNumber(string raw, out double value)
     {
         string normalized = raw.Trim().Replace(',', '.');
+
         return double.TryParse(
             normalized,
             NumberStyles.Float,
