@@ -69,7 +69,21 @@ namespace TransportCompany
 
         static void ShowDeliveryCostTable()
         {
-            Console.WriteLine("Функція ще в розробці.");
+            Console.WriteLine("=== Таблиця вартості перевезення залежно від відстані ===");
+            Console.WriteLine("(Базова подача авто: 450 грн + 28.5 грн/км + коефіцієнт за складність маршруту)\n");
+
+            double from = 10.0;
+            double to = 100.0;
+            double step = 10.5;
+
+            Console.WriteLine($"{"Відстань (км)",15} | {"Вартість (грн)",16}");
+            Console.WriteLine(new string('-', 34));
+
+            for (double distance = from; distance <= to + 1e-9; distance += step)
+            {
+                double cost = 450.0 + distance * 28.5 + Math.Sqrt(distance) * 15.0;
+                Console.WriteLine($"{distance,15:F2} | {cost,16:F2}");
+            }
         }
 
         static void ShowCargoWorkloadTable()
