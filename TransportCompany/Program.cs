@@ -51,42 +51,49 @@ class Program
             switch (choice)
             {
                 case "1":
-                    ShowTrips(tripIds, drivers, vehicles, origins, destinationIds,
+                    ShowTrips(
+                        tripIds, drivers, vehicles, origins, destinationIds,
                         dates, distances, cargoWeights, fuelUsages, count,
                         destIds, destNames, destCount);
                     break;
 
                 case "2":
-                    AddTrip(tripIds, drivers, vehicles, origins, destinationIds,
+                    AddTrip(
+                        tripIds, drivers, vehicles, origins, destinationIds,
                         dates, distances, cargoWeights, fuelUsages,
                         ref count, ref nextId,
                         destIds, destNames, destActive, destCount);
                     break;
 
                 case "3":
-                    SearchTrips(tripIds, drivers, vehicles, origins, destinationIds,
+                    SearchTrips(
+                        tripIds, drivers, vehicles, origins, destinationIds,
                         dates, distances, cargoWeights, fuelUsages, count,
                         destIds, destNames, destCount);
                     break;
 
                 case "4":
-                    EditTrip(tripIds, drivers, vehicles, origins, destinationIds,
+                    EditTrip(
+                        tripIds, drivers, vehicles, origins, destinationIds,
                         dates, distances, cargoWeights, fuelUsages, count,
                         destIds, destNames, destActive, destCount);
                     break;
 
                 case "5":
-                    DeleteTrip(tripIds, drivers, vehicles, origins, destinationIds,
+                    DeleteTrip(
+                        tripIds, drivers, vehicles, origins, destinationIds,
                         dates, distances, cargoWeights, fuelUsages, ref count);
                     break;
 
                 case "6":
-                    ShowPivotReport(destinationIds, dates, count,
+                    ShowPivotReport(
+                        destinationIds, dates, distances, count,
                         destIds, destNames, destCount);
                     break;
 
                 case "10":
-                    SeedData(tripIds, drivers, vehicles, origins, destinationIds,
+                    SeedData(
+                        tripIds, drivers, vehicles, origins, destinationIds,
                         dates, distances, cargoWeights, fuelUsages,
                         ref count, ref nextId,
                         destIds, destNames, destActive,
@@ -98,7 +105,8 @@ class Program
                     break;
 
                 case "12":
-                    ManageDestinations(destIds, destNames, destActive,
+                    ManageDestinations(
+                        destIds, destNames, destActive,
                         ref destCount, ref nextDestId);
                     break;
 
@@ -125,7 +133,9 @@ class Program
         for (int i = 0; i < count; i++)
         {
             if (ids[i] == id)
+            {
                 return i;
+            }
         }
 
         return -1;
@@ -147,7 +157,9 @@ class Program
         for (int i = 0; i < destCount; i++)
         {
             if (destActive[i])
+            {
                 return true;
+            }
         }
 
         return false;
@@ -175,8 +187,7 @@ class Program
 
         if (mode == 2)
         {
-            AddDestination(destIds, destNames, destActive,
-                ref destCount, ref nextDestId);
+            AddDestination(destIds, destNames, destActive, ref destCount, ref nextDestId);
             return;
         }
 
@@ -203,7 +214,9 @@ class Program
         for (int i = 0; i < destCount; i++)
         {
             if (onlyActive && !destActive[i])
+            {
                 continue;
+            }
 
             string state = destActive[i] ? "активний" : "вимкнений";
             Console.WriteLine($"{destIds[i],4} {destNames[i],-22} {state,-10}");
@@ -211,7 +224,9 @@ class Program
         }
 
         if (shown == 0)
+        {
             Console.WriteLine("Активних позицій немає.");
+        }
     }
 
     static void AddDestination(
@@ -297,7 +312,9 @@ class Program
             int index = DestinationIndex(destIds, destCount, id);
 
             if (index >= 0 && destActive[index])
+            {
                 return id;
+            }
 
             Console.WriteLine("Оберіть код активної позиції зі списку.");
         }
@@ -321,14 +338,18 @@ class Program
             string input = (Console.ReadLine() ?? "").Trim();
 
             if (input.Length == 0)
+            {
                 return currentId;
+            }
 
             if (int.TryParse(input, out int id))
             {
                 int index = DestinationIndex(destIds, destCount, id);
 
                 if (index >= 0 && destActive[index])
+                {
                     return id;
+                }
             }
 
             Console.WriteLine("Оберіть код активної позиції або натисніть Enter.");
@@ -352,7 +373,9 @@ class Program
             int col = dates[k].Month - 1;
 
             if (row >= 0 && col >= 0 && col < 12)
+            {
                 grid[row, col] += sumDistance ? distances[k] : 1;
+            }
         }
 
         return grid;
@@ -361,6 +384,7 @@ class Program
     static void ShowPivotReport(
         int[] destinationIds,
         DateTime[] dates,
+        double[] distances,
         int count,
         int[] destIds,
         string[] destNames,
@@ -378,29 +402,79 @@ class Program
             return;
         }
 
-        double[,] grid = BuildPivotGrid(
-            destinationIds, dates, new double[count], count,
-            destIds, destCount, false);
+        Console.WriteLine("1 - кількість рейсів");
+        Console.WriteLine("2 - сумарна відстань (км)");
 
+        int mode = ReadInt("Режим зведеної таблиці: ", 1, 2);
+        bool sumDistance = mode == 2;
+
+        Console.WriteLine();
+
+        double[,] grid = BuildPivotGrid(
+            destinationIds, dates, distances, count,
+            destIds, destCount, sumDistance);
+
+        PrintPivotGrid(grid, destNames, sumDistance);
+    }
+
+    static void PrintPivotGrid(double[,] grid, string[] destNames, bool sumDistance)
+    {
         int rows = grid.GetLength(0);
         int cols = grid.GetLength(1);
+
+        double[] colTotals = new double[cols];
+        double sumOfRowTotals = 0;
 
         Console.Write($"{"Пункт",-16}");
 
         for (int m = 1; m <= cols; m++)
+        {
             Console.Write($"{m,6}");
+        }
 
-        Console.WriteLine();
+        Console.WriteLine($"{"Разом",8}");
 
         for (int i = 0; i < rows; i++)
         {
+            double rowTotal = 0;
+
             Console.Write($"{destNames[i],-16}");
 
             for (int j = 0; j < cols; j++)
-                Console.Write($"{grid[i, j],6:F0}");
+            {
+                double val = grid[i, j];
 
-            Console.WriteLine();
+                rowTotal += val;
+                colTotals[j] += val;
+
+                Console.Write($"{val,6:F0}");
+            }
+
+            sumOfRowTotals += rowTotal;
+
+            Console.WriteLine(sumDistance
+                ? $"{rowTotal,8:F1}"
+                : $"{rowTotal,8:F0}");
         }
+
+        double sumOfColTotals = 0;
+
+        Console.Write($"{"Разом",-16}");
+
+        for (int j = 0; j < cols; j++)
+        {
+            sumOfColTotals += colTotals[j];
+            Console.Write($"{colTotals[j],6:F0}");
+        }
+
+        Console.WriteLine(sumDistance
+            ? $"{sumOfColTotals,8:F1}"
+            : $"{sumOfColTotals,8:F0}");
+
+        Console.WriteLine(
+            sumDistance
+                ? $"\nПеревірка: сума рядків = {sumOfRowTotals:F1}, сума стовпців = {sumOfColTotals:F1}."
+                : $"\nПеревірка: сума рядків = {sumOfRowTotals:F0}, сума стовпців = {sumOfColTotals:F0}.");
     }
 
     static void AddTrip(
@@ -435,6 +509,7 @@ class Program
         string driver = ReadText("Водій: ");
         string vehicle = ReadText("Автомобіль: ");
         string origin = ReadText("Пункт відправлення: ");
+
         int destinationId = ReadActiveDestinationId(
             destIds, destNames, destActive, destCount);
 
@@ -484,12 +559,14 @@ class Program
 
         for (int i = 0; i < count; i++)
         {
-            PrintTripRow(tripIds, drivers, vehicles, origins, destinationIds,
+            PrintTripRow(
+                tripIds, drivers, vehicles, origins, destinationIds,
                 dates, distances, cargoWeights, fuelUsages, i,
                 destIds, destNames, destCount);
         }
 
         Console.WriteLine($"\nЗаписів: {count}.");
+
         PrintFuelPer100KmByVehicle(vehicles, distances, fuelUsages, count);
     }
 
@@ -538,9 +615,12 @@ class Program
                 if (drivers[i].Contains(query) || vehicles[i].Contains(query))
                 {
                     if (found == 0)
+                    {
                         PrintTableHeader();
+                    }
 
-                    PrintTripRow(tripIds, drivers, vehicles, origins, destinationIds,
+                    PrintTripRow(
+                        tripIds, drivers, vehicles, origins, destinationIds,
                         dates, distances, cargoWeights, fuelUsages, i,
                         destIds, destNames, destCount);
 
@@ -571,9 +651,12 @@ class Program
             if (distances[i] >= from && distances[i] <= to)
             {
                 if (rangeFound == 0)
+                {
                     PrintTableHeader();
+                }
 
-                PrintTripRow(tripIds, drivers, vehicles, origins, destinationIds,
+                PrintTripRow(
+                    tripIds, drivers, vehicles, origins, destinationIds,
                     dates, distances, cargoWeights, fuelUsages, i,
                     destIds, destNames, destCount);
 
@@ -684,6 +767,7 @@ class Program
         }
 
         count--;
+
         Console.WriteLine($"Рейс №{id} видалено. Лишилося записів: {count}.");
     }
 
@@ -701,7 +785,9 @@ class Program
         }
 
         ComputeDistanceSummary(
-            tripIds, distances, count,
+            tripIds,
+            distances,
+            count,
             out int totalCount,
             out double totalDistance,
             out double avgDistance,
@@ -781,7 +867,9 @@ class Program
             }
 
             if (alreadyPrinted)
+            {
                 continue;
+            }
 
             double per100Km = CalcFuelPer100KmForVehicle(
                 vehicles, distances, fuelUsages, count, vehicles[i]);
@@ -798,7 +886,9 @@ class Program
         string targetVehicle)
     {
         if (count == 0)
+        {
             return 0;
+        }
 
         double totalDistance = 0;
         double totalFuel = 0;
@@ -806,12 +896,16 @@ class Program
         for (int i = 0; i < count; i++)
         {
             if (vehicles[i] != targetVehicle)
+            {
                 continue;
+            }
 
             totalDistance += distances[i];
 
             if (TryParseNumber(fuelUsages[i], out double fuel))
+            {
                 totalFuel += fuel;
+            }
         }
 
         return totalDistance <= 0 ? 0 : (totalFuel / totalDistance) * 100.0;
@@ -870,19 +964,34 @@ class Program
             for (int i = 0; i < sampleDestNames.Length; i++)
             {
                 if (destCount == DestCapacity)
+                {
                     break;
+                }
 
                 destIds[destCount] = nextDestId;
                 destNames[destCount] = sampleDestNames[i];
                 destActive[destCount] = true;
+
                 destCount++;
                 nextDestId++;
             }
         }
 
-        string[] sampleDrivers = { "Коваль О.", "Мельник І.", "Савчук П.", "Бойко В.", "Ткач М.", "Гнатів Р." };
-        string[] sampleVehicles = { "AO1234BC", "AO5678BK", "AO1234BC", "AO9012BM", "AO5678BK", "AO1234BC" };
-        string[] sampleOrigins = { "Ужгород", "Мукачево", "Ужгород", "Львів", "Стрий", "Ужгород" };
+        string[] sampleDrivers = {
+            "Коваль О.", "Мельник І.", "Савчук П.",
+            "Бойко В.", "Ткач М.", "Гнатів Р."
+        };
+
+        string[] sampleVehicles = {
+            "AO1234BC", "AO5678BK", "AO1234BC",
+            "AO9012BM", "AO5678BK", "AO1234BC"
+        };
+
+        string[] sampleOrigins = {
+            "Ужгород", "Мукачево", "Ужгород",
+            "Львів", "Стрий", "Ужгород"
+        };
+
         int[] sampleDestinations = { 1, 2, 3, 2, 4, 1 };
 
         DateTime[] sampleDates =
@@ -904,7 +1013,9 @@ class Program
         for (int i = 0; i < sampleDrivers.Length; i++)
         {
             if (count == Capacity)
+            {
                 break;
+            }
 
             tripIds[count] = nextId;
             drivers[count] = sampleDrivers[i];
@@ -934,10 +1045,14 @@ class Program
             string input = (Console.ReadLine() ?? "").Trim();
 
             if (input.Length == 0)
+            {
                 return current;
+            }
 
             if (input.Length >= 2)
+            {
                 return input;
+            }
 
             Console.WriteLine("Потрібен текст не коротший за 2 символи.");
         }
@@ -951,10 +1066,14 @@ class Program
             string input = (Console.ReadLine() ?? "").Trim();
 
             if (input.Length == 0)
+            {
                 return current;
+            }
 
             if (TryParseNumber(input, out double value) && value >= min && value <= max)
+            {
                 return value;
+            }
 
             Console.WriteLine($"Потрібне число від {min} до {max}.");
         }
@@ -968,10 +1087,14 @@ class Program
             string input = (Console.ReadLine() ?? "").Trim();
 
             if (input.Length == 0)
+            {
                 return current;
+            }
 
             if (TryParseNumber(input, out double value) && value >= 0 && value <= 50000)
+            {
                 return value.ToString("0.##", CultureInfo.InvariantCulture);
+            }
 
             Console.WriteLine("Введіть невід'ємну витрату пального в літрах.");
         }
@@ -985,7 +1108,9 @@ class Program
             string input = (Console.ReadLine() ?? "").Trim();
 
             if (input.Length == 0)
+            {
                 return current;
+            }
 
             bool ok = DateTime.TryParseExact(
                 input,
@@ -995,7 +1120,9 @@ class Program
                 out DateTime date);
 
             if (ok && date.Year >= 1900 && date.Date <= DateTime.Today)
+            {
                 return date;
+            }
 
             Console.WriteLine("Потрібна реальна дата у форматі дд.мм.рррр, не в майбутньому.");
         }
@@ -1009,7 +1136,9 @@ class Program
             string input = (Console.ReadLine() ?? "").Trim();
 
             if (input.Length >= 2)
+            {
                 return input;
+            }
 
             Console.WriteLine("Потрібен текст не коротший за 2 символи.");
         }
@@ -1023,7 +1152,9 @@ class Program
             string input = (Console.ReadLine() ?? "").Trim();
 
             if (int.TryParse(input, out int value) && value >= min && value <= max)
+            {
                 return value;
+            }
 
             Console.WriteLine($"Потрібне ціле число від {min} до {max}.");
         }
@@ -1034,10 +1165,13 @@ class Program
         while (true)
         {
             Console.Write(prompt);
+
             string input = (Console.ReadLine() ?? "").Trim();
 
             if (TryParseNumber(input, out double value) && value >= min && value <= max)
+            {
                 return value;
+            }
 
             Console.WriteLine($"Потрібне число від {min} до {max}.");
         }
@@ -1051,7 +1185,9 @@ class Program
             string input = (Console.ReadLine() ?? "").Trim();
 
             if (TryParseNumber(input, out double value) && value >= 0 && value <= 50000)
+            {
                 return value.ToString("0.##", CultureInfo.InvariantCulture);
+            }
 
             Console.WriteLine("Введіть невід'ємну витрату пального в літрах (наприклад, 78.5).");
         }
@@ -1072,7 +1208,9 @@ class Program
                 out DateTime date);
 
             if (ok && date.Year >= 1900 && date.Date <= DateTime.Today)
+            {
                 return date;
+            }
 
             Console.WriteLine("Потрібна реальна дата у форматі дд.мм.рррр, не в майбутньому.");
         }
