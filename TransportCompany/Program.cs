@@ -61,12 +61,16 @@ class Program
                         dates, distances, cargoWeights, fuelUsages, count);
                     break;
 
+                case "5":
+                    DeleteTrip(tripIds, drivers, vehicles, origins, destinationIds,
+                        dates, distances, cargoWeights, fuelUsages, ref count);
+                    break;
+
                 case "10":
                     SeedTrips(tripIds, drivers, vehicles, origins, destinationIds,
                         dates, distances, cargoWeights, fuelUsages, ref count, ref nextId);
                     break;
 
-                case "5":
                 case "6":
                 case "7":
                 case "8":
@@ -136,15 +140,9 @@ class Program
     }
 
     static void EditTrip(
-        int[] tripIds,
-        string[] drivers,
-        string[] vehicles,
-        string[] origins,
-        int[] destinationIds,
-        DateTime[] dates,
-        double[] distances,
-        double[] cargoWeights,
-        string[] fuelUsages,
+        int[] tripIds, string[] drivers, string[] vehicles,
+        string[] origins, int[] destinationIds, DateTime[] dates,
+        double[] distances, double[] cargoWeights, string[] fuelUsages,
         int count)
     {
         if (count == 0)
@@ -174,6 +172,59 @@ class Program
         fuelUsages[index] = EditFuelText("Витрата пального, л", fuelUsages[index]);
 
         Console.WriteLine($"Рейс №{tripIds[index]} оновлено.");
+    }
+
+    static void DeleteTrip(
+        int[] tripIds,
+        string[] drivers,
+        string[] vehicles,
+        string[] origins,
+        int[] destinationIds,
+        DateTime[] dates,
+        double[] distances,
+        double[] cargoWeights,
+        string[] fuelUsages,
+        ref int count)
+    {
+        if (count == 0)
+        {
+            Console.WriteLine("Сховище порожнє.");
+            return;
+        }
+
+        int id = ReadInt("Номер рейсу: ", 1, int.MaxValue);
+        int index = FindIndexById(tripIds, count, id);
+
+        if (index == -1)
+        {
+            Console.WriteLine($"Рейсу №{id} немає.");
+            return;
+        }
+
+        Console.Write($"Видалити рейс №{id} ({drivers[index]}, {vehicles[index]})? (так/ні): ");
+        string answer = (Console.ReadLine() ?? "").Trim().ToLower();
+
+        if (answer != "так")
+        {
+            Console.WriteLine("Скасовано.");
+            return;
+        }
+
+        for (int i = index; i < count - 1; i++)
+        {
+            tripIds[i] = tripIds[i + 1];
+            drivers[i] = drivers[i + 1];
+            vehicles[i] = vehicles[i + 1];
+            origins[i] = origins[i + 1];
+            destinationIds[i] = destinationIds[i + 1];
+            dates[i] = dates[i + 1];
+            distances[i] = distances[i + 1];
+            cargoWeights[i] = cargoWeights[i + 1];
+            fuelUsages[i] = fuelUsages[i + 1];
+        }
+
+        count--;
+        Console.WriteLine($"Рейс №{id} видалено. Лишилося записів: {count}.");
     }
 
     static string EditText(string label, string current)
@@ -258,11 +309,9 @@ class Program
                 return current;
 
             bool ok = DateTime.TryParseExact(
-                input,
-                "dd.MM.yyyy",
+                input, "dd.MM.yyyy",
                 CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out DateTime date);
+                DateTimeStyles.None, out DateTime date);
 
             if (ok && date.Year >= 1900 && date.Date <= DateTime.Today)
                 return date;
@@ -578,11 +627,9 @@ class Program
             string input = (Console.ReadLine() ?? "").Trim();
 
             bool ok = DateTime.TryParseExact(
-                input,
-                "dd.MM.yyyy",
+                input, "dd.MM.yyyy",
                 CultureInfo.InvariantCulture,
-                DateTimeStyles.None,
-                out DateTime date);
+                DateTimeStyles.None, out DateTime date);
 
             if (ok && date.Year >= 1900 && date.Date <= DateTime.Today)
                 return date;
