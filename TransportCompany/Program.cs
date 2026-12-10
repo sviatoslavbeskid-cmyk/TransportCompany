@@ -71,11 +71,14 @@ class Program
                         dates, distances, cargoWeights, fuelUsages, ref count, ref nextId);
                     break;
 
+                case "11":
+                    ShowSummary(tripIds, vehicles, distances, fuelUsages, count);
+                    break;
+
                 case "6":
                 case "7":
                 case "8":
                 case "9":
-                case "11":
                     Console.WriteLine("Поки не зроблено.");
                     break;
 
@@ -175,15 +178,9 @@ class Program
     }
 
     static void DeleteTrip(
-        int[] tripIds,
-        string[] drivers,
-        string[] vehicles,
-        string[] origins,
-        int[] destinationIds,
-        DateTime[] dates,
-        double[] distances,
-        double[] cargoWeights,
-        string[] fuelUsages,
+        int[] tripIds, string[] drivers, string[] vehicles,
+        string[] origins, int[] destinationIds, DateTime[] dates,
+        double[] distances, double[] cargoWeights, string[] fuelUsages,
         ref int count)
     {
         if (count == 0)
@@ -225,6 +222,80 @@ class Program
 
         count--;
         Console.WriteLine($"Рейс №{id} видалено. Лишилося записів: {count}.");
+    }
+
+    static void ShowSummary(
+        int[] tripIds,
+        string[] vehicles,
+        double[] distances,
+        string[] fuelUsages,
+        int count)
+    {
+        if (count == 0)
+        {
+            Console.WriteLine("Сховище порожнє, підсумки рахувати ні з чого.");
+            return;
+        }
+
+        ComputeDistanceSummary(
+            tripIds,
+            distances,
+            count,
+            out int totalCount,
+            out double totalDistance,
+            out double avgDistance,
+            out double minDistance,
+            out int minTripId,
+            out double maxDistance,
+            out int maxTripId);
+
+        Console.WriteLine($"Кількість записів: {totalCount}");
+        Console.WriteLine($"Загальна відстань: {totalDistance:F1} км");
+        Console.WriteLine($"Середня відстань: {avgDistance:F2} км");
+        Console.WriteLine($"Найкоротший рейс: №{minTripId} ({minDistance:F1} км)");
+        Console.WriteLine($"Найдовший рейс: №{maxTripId} ({maxDistance:F1} км)");
+        Console.WriteLine();
+
+        PrintFuelPer100KmByVehicle(vehicles, distances, fuelUsages, count);
+    }
+
+    static void ComputeDistanceSummary(
+        int[] tripIds,
+        double[] distances,
+        int count,
+        out int totalCount,
+        out double totalDistance,
+        out double avgDistance,
+        out double minDistance,
+        out int minTripId,
+        out double maxDistance,
+        out int maxTripId)
+    {
+        totalCount = count;
+        totalDistance = distances[0];
+        minDistance = distances[0];
+        minTripId = tripIds[0];
+        maxDistance = distances[0];
+        maxTripId = tripIds[0];
+
+        for (int i = 1; i < count; i++)
+        {
+            totalDistance += distances[i];
+
+            if (distances[i] < minDistance)
+            {
+                minDistance = distances[i];
+                minTripId = tripIds[i];
+            }
+
+            if (distances[i] > maxDistance)
+            {
+                maxDistance = distances[i];
+                maxTripId = tripIds[i];
+            }
+        }
+
+        avgDistance = totalDistance / count;
     }
 
     static string EditText(string label, string current)
