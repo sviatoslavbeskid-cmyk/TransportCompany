@@ -73,21 +73,25 @@ class Program
             File.WriteAllLines(path, lines, Encoding.UTF8);
             Console.WriteLine($"Вивантажено: {count} записів у {path}");
         }
+        catch (DirectoryNotFoundException) { Console.WriteLine("Помилка: теку не знайдено."); }
+        catch (UnauthorizedAccessException) { Console.WriteLine("Помилка: немає прав на запис у trips.csv."); }
         catch (IOException e) { Console.WriteLine($"Помилка запису ({e.Message}). Можливо, файл відкритий в Excel."); }
     }
 
     static void ImportCsv()
     {
+        bool replace = ReadInt("1 - додати до наявних, 2 - замінити все сховище: ", 1, 2) == 2;
         string path = PathTo("trips.csv");
         string[] lines;
 
         try { lines = File.ReadAllLines(path, Encoding.UTF8); }
         catch (FileNotFoundException) { Console.WriteLine("Файл trips.csv не знайдено."); return; }
-        catch (IOException e) { Console.WriteLine($"Помилка читання ({e.Message})."); return; }
+        catch (DirectoryNotFoundException) { Console.WriteLine("Теку з файлом не знайдено."); return; }
+        catch (UnauthorizedAccessException) { Console.WriteLine("Немає прав на читання trips.csv."); return; }
+        catch (IOException e) { Console.WriteLine($"Помилка читання ({e.Message}). Закрийте файл в Excel."); return; }
 
-        count = 0;
-        nextId = 1;
-        int read = 0, ok = 0, bad = 0;
+        if (replace) { count = 0; nextId = 1; }
+        int read = 0, ok = 0, bad = 0, overflow = 0;
         string report = "";
         bool firstChecked = false;
 
@@ -103,7 +107,7 @@ class Program
             }
 
             read++;
-            if (count == Cap) break;
+            if (count == Cap) { overflow++; continue; }
 
             if (p.Length != 10)
             {
@@ -113,7 +117,7 @@ class Program
             string drv = Norm(p[1].Trim('"')), veh = Norm(p[2].Trim('"')).ToUpper(), org = Norm(p[3].Trim('"'));
             if (!int.TryParse(p[0].Trim(), out int id) || id <= 0 || !IsName(drv) || !IsVeh(veh) || !IsName(org))
             {
-                bad++; report += $"  рядок {i + 1}: некоректний код або текстові поля\n"; continue;
+                bad++; report += $"  рядок {i + 1}: некоректні текстові поля або код\n"; continue;
             }
             if (!int.TryParse(p[4].Trim(), out int dId) || dId <= 0)
             {
@@ -130,8 +134,8 @@ class Program
                 bad++; report += $"  рядок {i + 1}: помилка у числових показниках\n"; continue;
             }
 
-            tripIds[count] = id;
-            if (id >= nextId) nextId = id + 1;
+            tripIds[count] = replace ? id : nextId++;
+            if (replace && id >= nextId) nextId = id + 1;
             drivers[count] = drv; vehicles[count] = veh; origins[count] = org;
             destIds[count] = dId; dates[count] = dt; dists[count] = dst; weights[count] = wgt;
             fuels[count] = fl.ToString("0.##", CultureInfo.InvariantCulture);
@@ -141,6 +145,7 @@ class Program
         if (ok > 0) dirty = true;
         Console.WriteLine($"\nПрочитано рядків: {read}\nПрийнято: {ok}\nВідкинуто: {bad}");
         if (report.Length > 0) Console.Write(report);
+        if (overflow > 0) Console.WriteLine($"Поза межами сховища (переповнення): {overflow}");
     }
 
     static bool ConfirmExit()
@@ -468,7 +473,7 @@ class Program
     {
         while (true)
         {
-            Console.Write(cur == null ? l : $"{l} [{cur}]: ");
+            Console.Write(cur == null ? l : $"{l} [{cur:F1}]: ");
             string s = Norm(Console.ReadLine()).Replace(',', '.');
             if (s.Length == 0 && cur != null) return cur.Value;
             if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v >= min && v <= max) return v;
