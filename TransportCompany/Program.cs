@@ -60,7 +60,7 @@ class Program
 
             RunMainMenu(
                 currentUserIndex,
-                logins, roles,
+                userIds, logins, passwordHashes, fullNames, roles, userActive, userCount,
                 tripIds, drivers, vehicles, origins, destinationIds,
                 dates, distances, cargoWeights, fuelUsages,
                 ref count, ref nextId,
@@ -235,6 +235,38 @@ class Program
         return -1;
     }
 
+    static void ChangePassword(
+        int currentUserIndex,
+        int[] passwordHashes)
+    {
+        string currentPassword = ReadPassword("Поточний пароль: ");
+
+        if (PasswordHash(currentPassword) != passwordHashes[currentUserIndex])
+        {
+            Console.WriteLine("Поточний пароль неправильний.");
+            return;
+        }
+
+        string newPassword = ReadPassword("Новий пароль (мін. 4 символи): ");
+
+        if (newPassword.Length < 4)
+        {
+            Console.WriteLine("Пароль закороткий (потрібно щонайменше 4 символи).");
+            return;
+        }
+
+        string confirmPassword = ReadPassword("Повторіть новий пароль: ");
+
+        if (newPassword != confirmPassword)
+        {
+            Console.WriteLine("Нові паролі не збігаються.");
+            return;
+        }
+
+        passwordHashes[currentUserIndex] = PasswordHash(newPassword);
+        Console.WriteLine("Пароль успішно змінено.");
+    }
+
     static int PasswordHash(string password)
     {
         int hash = 7;
@@ -281,10 +313,31 @@ class Program
         }
     }
 
+    static bool IsAdmin(string role)
+    {
+        return string.Equals(role, "адміністратор", StringComparison.OrdinalIgnoreCase);
+    }
+
+    static bool EnsureAdmin(string role)
+    {
+        if (IsAdmin(role))
+        {
+            return true;
+        }
+
+        Console.WriteLine("Відмовлено в доступі: ця дія доступна лише адміністратору.");
+        return false;
+    }
+
     static void RunMainMenu(
         int currentUserIndex,
+        int[] userIds,
         string[] logins,
+        int[] passwordHashes,
+        string[] fullNames,
         string[] roles,
+        bool[] userActive,
+        int userCount,
         int[] tripIds,
         string[] drivers,
         string[] vehicles,
@@ -304,52 +357,66 @@ class Program
     {
         while (true)
         {
+            string currentRole = roles[currentUserIndex];
+            bool admin = IsAdmin(currentRole);
+
             Console.Clear();
             Console.WriteLine("=== Транспортна компанія ===");
-            Console.WriteLine($"Користувач: {logins[currentUserIndex]} ({roles[currentUserIndex]})");
-            Console.WriteLine("1 - показати всі записи      7 - зберегти у файл");
-            Console.WriteLine("2 - додати запис             8 - завантажити з файлу");
-            Console.WriteLine("3 - знайти за умовою         9 - експорт у CSV");
-            Console.WriteLine("4 - змінити запис            10 - заповнити тестовими даними");
-            Console.WriteLine("5 - видалити запис           11 - підсумки");
-            Console.WriteLine("6 - зведена таблиця          12 - довідник пунктів призначення");
-            Console.WriteLine("13 - дослід кодів символів   0 - вийти з облікового запису");
+            Console.WriteLine($"Користувач: {logins[currentUserIndex]} ({currentRole})");
+            Console.WriteLine();
+            if (admin)
+            {
+                Console.WriteLine("1 - показати всі записи      7 - зберегти у файл");
+                Console.WriteLine("2 - додати запис             8 - завантажити з файлу");
+                Console.WriteLine("3 - знайти за умовою         9 - експорт у CSV");
+                Console.WriteLine("4 - змінити запис            10 - заповнити тестовими даними");
+                Console.WriteLine("5 - видалити запис           11 - підсумки");
+                Console.WriteLine("6 - зведена таблиця          12 - довідник пунктів призначення");
+                Console.WriteLine("13 - дослід кодів символів   14 - змінити пароль");
+                Console.WriteLine("0 - вийти з облікового запису");
+            }
+            else
+            {
+                Console.WriteLine("1 - показати всі записи      11 - підсумки");
+                Console.WriteLine("3 - знайти за умовою         13 - дослід кодів символів");
+                Console.WriteLine("6 - зведена таблиця          14 - змінити пароль");
+                Console.WriteLine("0 - вийти з облікового запису");
+            }
             Console.Write("Ваш вибір: ");
-
             string choice = Normalize(Console.ReadLine());
             Console.WriteLine();
-
             switch (choice)
             {
                 case "1":
                     ShowTrips(
-                        tripIds, drivers, vehicles, origins, destinationIds,
-                        dates, distances, cargoWeights, fuelUsages, count,
-                        destIds, destNames, destCount);
+                    tripIds, drivers, vehicles, origins, destinationIds,
+                    dates, distances, cargoWeights, fuelUsages, count,
+                    destIds, destNames, destCount);
                     break;
-
                 case "2":
                     AddTrip(
-                        tripIds, drivers, vehicles, origins, destinationIds,
-                        dates, distances, cargoWeights, fuelUsages,
-                        ref count, ref nextId,
-                        destIds, destNames, destActive, destCount);
+                    currentRole,
+                    tripIds, drivers, vehicles, origins, destinationIds,
+                    dates, distances, cargoWeights, fuelUsages,
+                    ref count, ref nextId,
+                    destIds, destNames, destActive, destCount);
                     break;
-
                 case "3":
                     SearchTrips(
-tripIds, drivers, vehicles, origins, destinationIds,
-dates, distances, cargoWeights, fuelUsages, count,
-destIds, destNames, destCount);
+                    tripIds, drivers, vehicles, origins, destinationIds,
+                    dates, distances, cargoWeights, fuelUsages, count,
+                    destIds, destNames, destCount);
                     break;
                 case "4":
                     EditTrip(
+                    currentRole,
                     tripIds, drivers, vehicles, origins, destinationIds,
                     dates, distances, cargoWeights, fuelUsages, count,
                     destIds, destNames, destActive, destCount);
                     break;
                 case "5":
                     DeleteTrip(
+                    currentRole,
                     tripIds, drivers, vehicles, origins, destinationIds,
                     dates, distances, cargoWeights, fuelUsages, ref count);
                     break;
@@ -360,6 +427,7 @@ destIds, destNames, destCount);
                     break;
                 case "10":
                     SeedData(
+                    currentRole,
                     tripIds, drivers, vehicles, origins, destinationIds,
                     dates, distances, cargoWeights, fuelUsages,
                     ref count, ref nextId,
@@ -371,16 +439,23 @@ destIds, destNames, destCount);
                     break;
                 case "12":
                     ManageDestinations(
+                    currentRole,
                     destIds, destNames, destActive,
                     ref destCount, ref nextDestId);
                     break;
                 case "13":
                     InspectEncoding();
                     break;
+                case "14":
+                    ChangePassword(currentUserIndex, passwordHashes);
+                    break;
                 case "7":
                 case "8":
                 case "9":
-                    Console.WriteLine("Поки не зроблено.");
+                    if (EnsureAdmin(currentRole))
+                    {
+                        Console.WriteLine("Поки не зроблено.");
+                    }
                     break;
                 case "0":
                     return;
@@ -458,7 +533,7 @@ destIds, destNames, destCount);
             {
                 letterCount++;
             }
-            else if (c != ' ' && c != '-' && c != '\'' && c != '.')
+            else if (c != ' ' && c != '-' && c != (char)39 && c != '.')
             {
                 return false;
             }
@@ -543,12 +618,17 @@ destIds, destNames, destCount);
         return false;
     }
     static void ManageDestinations(
+    string currentRole,
     int[] destIds,
     string[] destNames,
     bool[] destActive,
     ref int destCount,
     ref int nextDestId)
     {
+        if (!EnsureAdmin(currentRole))
+        {
+            return;
+        }
         Console.WriteLine("1 - показати всі пункти призначення");
         Console.WriteLine("2 - додати пункт призначення");
         Console.WriteLine("3 - вимкнути пункт призначення");
@@ -561,10 +641,10 @@ destIds, destNames, destCount);
         }
         if (mode == 2)
         {
-            AddDestination(destIds, destNames, destActive, ref destCount, ref nextDestId);
+            AddDestination(currentRole, destIds, destNames, destActive, ref destCount, ref nextDestId);
             return;
         }
-        DisableDestination(destIds, destNames, destActive, destCount);
+        DisableDestination(currentRole, destIds, destNames, destActive, destCount);
     }
     static void ShowDestinations(
     int[] destIds,
@@ -596,12 +676,17 @@ destIds, destNames, destCount);
         }
     }
     static void AddDestination(
+    string currentRole,
     int[] destIds,
     string[] destNames,
     bool[] destActive,
     ref int destCount,
     ref int nextDestId)
     {
+        if (!EnsureAdmin(currentRole))
+        {
+            return;
+        }
         if (destCount == DestCapacity)
         {
             Console.WriteLine("Довідник заповнений.");
@@ -624,11 +709,16 @@ destIds, destNames, destCount);
         Console.WriteLine($"Додано пункт №{destIds[destCount - 1]}: {name}.");
     }
     static void DisableDestination(
+    string currentRole,
     int[] destIds,
     string[] destNames,
     bool[] destActive,
     int destCount)
     {
+        if (!EnsureAdmin(currentRole))
+        {
+            return;
+        }
         if (destCount == 0)
         {
             Console.WriteLine("Довідник порожній.");
@@ -793,6 +883,7 @@ destIds, destNames, destCount);
         : $"\nПеревірка: сума рядків = {sumOfRowTotals:F0}, сума стовпців = {sumOfColTotals:F0}.");
     }
     static void AddTrip(
+    string currentRole,
     int[] tripIds,
     string[] drivers,
     string[] vehicles,
@@ -809,6 +900,10 @@ destIds, destNames, destCount);
     bool[] destActive,
     int destCount)
     {
+        if (!EnsureAdmin(currentRole))
+        {
+            return;
+        }
         if (count == Capacity)
         {
             Console.WriteLine("Сховище заповнене.");
@@ -983,6 +1078,7 @@ destIds, destNames, destCount);
         return current.Length == 0 ? fieldName : current + ", " + fieldName;
     }
     static void EditTrip(
+    string currentRole,
     int[] tripIds,
     string[] drivers,
     string[] vehicles,
@@ -998,6 +1094,10 @@ destIds, destNames, destCount);
     bool[] destActive,
     int destCount)
     {
+        if (!EnsureAdmin(currentRole))
+        {
+            return;
+        }
         if (count == 0)
         {
             Console.WriteLine("Сховище порожнє.");
@@ -1023,6 +1123,7 @@ destIds, destNames, destCount);
         Console.WriteLine($"Рейс №{tripIds[index]} оновлено.");
     }
     static void DeleteTrip(
+    string currentRole,
     int[] tripIds,
     string[] drivers,
     string[] vehicles,
@@ -1034,6 +1135,10 @@ destIds, destNames, destCount);
     string[] fuelUsages,
     ref int count)
     {
+        if (!EnsureAdmin(currentRole))
+        {
+            return;
+        }
         if (count == 0)
         {
             Console.WriteLine("Сховище порожнє.");
@@ -1239,6 +1344,7 @@ destIds, destNames, destCount);
         $"{tripIds[i],4} {Fit(drivers[i], 15)} {Fit(vehicles[i], 12)} {Fit(origins[i], 12)} {Fit(destTitle, 14)} {dates[i]:dd.MM.yyyy} {distances[i],8:F1} {matchedFields}");
     }
     static void SeedData(
+    string currentRole,
     int[] tripIds,
     string[] drivers,
     string[] vehicles,
@@ -1256,6 +1362,10 @@ destIds, destNames, destCount);
     ref int destCount,
     ref int nextDestId)
     {
+        if (!EnsureAdmin(currentRole))
+        {
+            return;
+        }
         if (destCount == 0)
         {
             string[] sampleDestNames = {
