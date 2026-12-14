@@ -42,7 +42,7 @@ class Program
             Console.WriteLine("4 - змінити запис            10 - заповнити тестовими даними");
             Console.WriteLine("5 - видалити запис           11 - підсумки");
             Console.WriteLine("6 - зведена таблиця          12 - довідник пунктів призначення");
-            Console.WriteLine("0 - вихід");
+            Console.WriteLine("13 - дослід кодів символів   0 - вихід");
             Console.Write("Ваш вибір: ");
 
             string choice = Normalize(Console.ReadLine());
@@ -110,6 +110,10 @@ class Program
                         ref destCount, ref nextDestId);
                     break;
 
+                case "13":
+                    InspectEncoding();
+                    break;
+
                 case "7":
                 case "8":
                 case "9":
@@ -126,6 +130,58 @@ class Program
 
             Pause();
         }
+    }
+
+    static int PasswordHash(string password)
+    {
+        int hash = 7;
+
+        for (int i = 0; i < password.Length; i++)
+        {
+            hash = hash * 31 + (int)password[i];
+        }
+
+        return hash;
+    }
+
+    static void InspectEncoding()
+    {
+        Console.Write("Введіть рядок для аналізу: ");
+        string text = Console.ReadLine() ?? "";
+
+        if (text.Length == 0)
+        {
+            Console.WriteLine("Рядок порожній.");
+            return;
+        }
+
+        Console.WriteLine();
+        Console.WriteLine($"{"Символ",-10} {"Код (Unicode)",15} {"Байтів (UTF-8)",16}");
+
+        for (int i = 0; i < text.Length; i++)
+        {
+            if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+            {
+                string pair = text.Substring(i, 2);
+                int codePoint = char.ConvertToUtf32(text[i], text[i + 1]);
+                int pairBytes = Encoding.UTF8.GetByteCount(pair);
+
+                Console.WriteLine($"{pair,-10} {codePoint,15} {pairBytes,16}");
+                i++;
+                continue;
+            }
+
+            char c = text[i];
+            int code = (int)c;
+            int bytesCount = Encoding.UTF8.GetByteCount(new char[] { c });
+            string display = c == ' ' ? "' '" : c.ToString();
+
+            Console.WriteLine($"{display,-10} {code,15} {bytesCount,16}");
+        }
+
+        int totalBytes = Encoding.UTF8.GetByteCount(text);
+        Console.WriteLine($"\nДовжина у char (Length): {text.Length}");
+        Console.WriteLine($"Розмір у UTF-8 (байтів): {totalBytes}");
     }
 
     static string Normalize(string? input)
@@ -287,57 +343,48 @@ class Program
 
         DisableDestination(destIds, destNames, destActive, destCount);
     }
-
     static void ShowDestinations(
-        int[] destIds,
-        string[] destNames,
-        bool[] destActive,
-        int destCount,
-        bool onlyActive)
+    int[] destIds,
+    string[] destNames,
+    bool[] destActive,
+    int destCount,
+    bool onlyActive)
     {
         if (destCount == 0)
         {
             Console.WriteLine("Довідник порожній.");
             return;
         }
-
         Console.WriteLine($"{"Код",4} {Fit("Пункт призначення", 22)} {"Стан",-10}");
-
         int shown = 0;
-
         for (int i = 0; i < destCount; i++)
         {
             if (onlyActive && !destActive[i])
             {
                 continue;
             }
-
             string state = destActive[i] ? "активний" : "вимкнений";
             Console.WriteLine($"{destIds[i],4} {Fit(destNames[i], 22)} {state,-10}");
             shown++;
         }
-
         if (shown == 0)
         {
             Console.WriteLine("Активних позицій немає.");
         }
     }
-
     static void AddDestination(
-        int[] destIds,
-        string[] destNames,
-        bool[] destActive,
-        ref int destCount,
-        ref int nextDestId)
+    int[] destIds,
+    string[] destNames,
+    bool[] destActive,
+    ref int destCount,
+    ref int nextDestId)
     {
         if (destCount == DestCapacity)
         {
             Console.WriteLine("Довідник заповнений.");
             return;
         }
-
         string name = ReadNameText("Назва пункту призначення: ", 2, 40);
-
         for (int i = 0; i < destCount; i++)
         {
             if (string.Equals(destNames[i], name, StringComparison.OrdinalIgnoreCase))
@@ -346,14 +393,11 @@ class Program
                 return;
             }
         }
-
         destIds[destCount] = nextDestId;
         destNames[destCount] = name;
         destActive[destCount] = true;
-
         destCount++;
         nextDestId++;
-
         Console.WriteLine($"Додано пункт №{destIds[destCount - 1]}: {name}.");
     }
     static void DisableDestination(
