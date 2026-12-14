@@ -145,6 +145,16 @@ class Program
         return result;
     }
 
+    static string Fit(string value, int width)
+    {
+        if (value.Length <= width)
+        {
+            return value.PadRight(width);
+        }
+
+        return value.Substring(0, width - 1) + "…";
+    }
+
     static bool LooksLikeName(string value)
     {
         if (value.Length < 2)
@@ -281,7 +291,7 @@ class Program
             return;
         }
 
-        Console.WriteLine($"{"Код",4} {"Пункт призначення",-22} {"Стан",-10}");
+        Console.WriteLine($"{"Код",4} {Fit("Пункт призначення", 22)} {"Стан",-10}");
 
         int shown = 0;
 
@@ -293,7 +303,7 @@ class Program
             }
 
             string state = destActive[i] ? "активний" : "вимкнений";
-            Console.WriteLine($"{destIds[i],4} {destNames[i],-22} {state,-10}");
+            Console.WriteLine($"{destIds[i],4} {Fit(destNames[i], 22)} {state,-10}");
             shown++;
         }
 
@@ -351,7 +361,6 @@ class Program
 
         ShowDestinations(destIds, destNames, destActive, destCount, false);
         Console.WriteLine();
-
         int id = ReadInt("Код для вимкнення: ", 1, int.MaxValue);
         int index = DestinationIndex(destIds, destCount, id);
         if (index == -1)
@@ -471,7 +480,7 @@ class Program
         int cols = grid.GetLength(1);
         double[] colTotals = new double[cols];
         double sumOfRowTotals = 0;
-        Console.Write($"{"Пункт",-16}");
+        Console.Write($"{Fit("Пункт", 16)}");
         for (int m = 1; m <= cols; m++)
         {
             Console.Write($"{m,6}");
@@ -480,7 +489,7 @@ class Program
         for (int i = 0; i < rows; i++)
         {
             double rowTotal = 0;
-            Console.Write($"{destNames[i],-16}");
+            Console.Write($"{Fit(destNames[i], 16)}");
             for (int j = 0; j < cols; j++)
             {
                 double val = grid[i, j];
@@ -494,7 +503,7 @@ class Program
             : $"{rowTotal,8:F0}");
         }
         double sumOfColTotals = 0;
-        Console.Write($"{"Разом",-16}");
+        Console.Write($"{Fit("Разом", 16)}");
         for (int j = 0; j < cols; j++)
         {
             sumOfColTotals += colTotals[j];
@@ -877,7 +886,7 @@ class Program
     static void PrintTableHeader()
     {
         Console.WriteLine(
-        $"{"№",4} {"Водій",-15} {"Автомобіль",-12} {"Звідки",-11} {"Куди",-14} {"Дата",11} {"Км",8} {"Вантаж",8} {"Пальне",8}");
+        $"{"№",4} {Fit("Водій", 15)} {Fit("Автомобіль", 12)} {Fit("Звідки", 12)} {Fit("Куди", 14)} {"Дата",11} {"Км",8} {"Вантаж",8} {"Пальне",8}");
     }
     static void PrintTripRow(
     int[] tripIds,
@@ -897,7 +906,7 @@ class Program
         string destTitle = DestinationName(
         destIds, destNames, destCount, destinationIds[i]);
         Console.WriteLine(
-        $"{tripIds[i],4} {drivers[i],-15} {vehicles[i],-12} {origins[i],-11} {destTitle,-14} {dates[i]:dd.MM.yyyy} {distances[i],8:F1} {cargoWeights[i],8:F1} {fuelUsages[i],8}");
+        $"{tripIds[i],4} {Fit(drivers[i], 15)} {Fit(vehicles[i], 12)} {Fit(origins[i], 12)} {Fit(destTitle, 14)} {dates[i]:dd.MM.yyyy} {distances[i],8:F1} {cargoWeights[i],8:F1} {Fit(fuelUsages[i], 8)}");
     }
     static void SeedData(
     int[] tripIds,
@@ -919,7 +928,12 @@ class Program
     {
         if (destCount == 0)
         {
-            string[] sampleDestNames = { "Львів", "Київ", "Одеса", "Тернопіль" };
+            string[] sampleDestNames = {
+"Львів",
+"Київ",
+"Одеса",
+"Кам'янець-Подільський (вантажний термінал)"
+};
             for (int i = 0; i < sampleDestNames.Length; i++)
             {
                 if (destCount == DestCapacity)
@@ -935,7 +949,7 @@ class Program
         }
         string[] sampleDrivers = {
 "Коваль О.", "Мельник І.", "Савчук П.",
-"Бойко В.", "Ткач М.", "Гнатів Р."
+"Бойко В.", "Ткач М.", "Пилип'юк-Коваль Р."
 };
         string[] sampleVehicles = {
 "AO1234BC", "AO5678BK", "AO1234BC",
