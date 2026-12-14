@@ -212,6 +212,16 @@ class Program
         return letters >= 2 && digits >= 2;
     }
 
+    static bool MatchesText(string source, string query, bool startsWithOnly)
+    {
+        if (startsWithOnly)
+        {
+            return source.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+        }
+
+        return source.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+    }
+
     static int FindIndexById(int[] ids, int count, int id)
     {
         for (int i = 0; i < count; i++)
@@ -346,19 +356,17 @@ class Program
 
         Console.WriteLine($"Додано пункт №{destIds[destCount - 1]}: {name}.");
     }
-
     static void DisableDestination(
-        int[] destIds,
-        string[] destNames,
-        bool[] destActive,
-        int destCount)
+    int[] destIds,
+    string[] destNames,
+    bool[] destActive,
+    int destCount)
     {
         if (destCount == 0)
         {
             Console.WriteLine("Довідник порожній.");
             return;
         }
-
         ShowDestinations(destIds, destNames, destActive, destCount, false);
         Console.WriteLine();
         int id = ReadInt("Код для вимкнення: ", 1, int.MaxValue);
@@ -617,12 +625,18 @@ class Program
             Console.WriteLine("Сховище порожнє.");
             return;
         }
-        Console.WriteLine("1 - за частиною водія або автомобіля");
+        Console.WriteLine("1 - за текстовим запитом (у всіх текстових полях)");
         Console.WriteLine("2 - за діапазоном відстані (км)");
         int mode = ReadInt("Спосіб пошуку: ", 1, 2);
         Console.WriteLine();
         if (mode == 1)
         {
+            Console.WriteLine("Режим текстового пошуку:");
+            Console.WriteLine("1 - будь-де в рядку");
+            Console.WriteLine("2 - тільки з початку значення");
+            int textMode = ReadInt("Режим: ", 1, 2);
+            bool startsWithOnly = textMode == 2;
+            Console.WriteLine();
             Console.Write("Фрагмент для пошуку: ");
             string query = Normalize(Console.ReadLine());
             if (query.Length == 0)
@@ -633,22 +647,41 @@ class Program
             int found = 0;
             for (int i = 0; i < count; i++)
             {
-                if (drivers[i].Contains(query) || vehicles[i].Contains(query))
+                string destTitle = DestinationName(
+                destIds, destNames, destCount, destinationIds[i]);
+                string matchedFields = "";
+                if (MatchesText(drivers[i], query, startsWithOnly))
+                {
+                    matchedFields = AppendFieldLabel(matchedFields, "Водій");
+                }
+                if (MatchesText(vehicles[i], query, startsWithOnly))
+                {
+                    matchedFields = AppendFieldLabel(matchedFields, "Автомобіль");
+                }
+                if (MatchesText(origins[i], query, startsWithOnly))
+                {
+                    matchedFields = AppendFieldLabel(matchedFields, "Звідки");
+                }
+                if (MatchesText(destTitle, query, startsWithOnly))
+                {
+                    matchedFields = AppendFieldLabel(matchedFields, "Куди");
+                }
+                if (matchedFields.Length > 0)
                 {
                     if (found == 0)
                     {
-                        PrintTableHeader();
+                        PrintSearchTableHeader();
                     }
-                    PrintTripRow(
+                    PrintTripRowWithMatch(
                     tripIds, drivers, vehicles, origins, destinationIds,
                     dates, distances, cargoWeights, fuelUsages, i,
-                    destIds, destNames, destCount);
+                    destIds, destNames, destCount, matchedFields);
                     found++;
                 }
             }
             Console.WriteLine(found == 0
-            ? "Нічого не знайдено."
-            : $"\nЗнайдено: {found}.");
+            ? $"За запитом «{query}» нічого не знайдено."
+            : $"\nЗнайдено записів: {found}.");
             return;
         }
         double from = ReadDouble("Відстань від, км: ", 0, 100000);
@@ -677,6 +710,10 @@ class Program
         Console.WriteLine(rangeFound == 0
         ? "У заданому діапазоні нічого не знайдено."
         : $"\nЗнайдено: {rangeFound}.");
+    }
+    static string AppendFieldLabel(string current, string fieldName)
+    {
+        return current.Length == 0 ? fieldName : current + ", " + fieldName;
     }
     static void EditTrip(
     int[] tripIds,
@@ -888,6 +925,11 @@ class Program
         Console.WriteLine(
         $"{"№",4} {Fit("Водій", 15)} {Fit("Автомобіль", 12)} {Fit("Звідки", 12)} {Fit("Куди", 14)} {"Дата",11} {"Км",8} {"Вантаж",8} {"Пальне",8}");
     }
+    static void PrintSearchTableHeader()
+    {
+        Console.WriteLine(
+        $"{"№",4} {Fit("Водій", 15)} {Fit("Автомобіль", 12)} {Fit("Звідки", 12)} {Fit("Куди", 14)} {"Дата",11} {"Км",8} {"Збіг у полях",-24}");
+    }
     static void PrintTripRow(
     int[] tripIds,
     string[] drivers,
@@ -907,6 +949,27 @@ class Program
         destIds, destNames, destCount, destinationIds[i]);
         Console.WriteLine(
         $"{tripIds[i],4} {Fit(drivers[i], 15)} {Fit(vehicles[i], 12)} {Fit(origins[i], 12)} {Fit(destTitle, 14)} {dates[i]:dd.MM.yyyy} {distances[i],8:F1} {cargoWeights[i],8:F1} {Fit(fuelUsages[i], 8)}");
+    }
+    static void PrintTripRowWithMatch(
+    int[] tripIds,
+    string[] drivers,
+    string[] vehicles,
+    string[] origins,
+    int[] destinationIds,
+    DateTime[] dates,
+    double[] distances,
+    double[] cargoWeights,
+    string[] fuelUsages,
+    int i,
+    int[] destIds,
+    string[] destNames,
+    int destCount,
+    string matchedFields)
+    {
+        string destTitle = DestinationName(
+        destIds, destNames, destCount, destinationIds[i]);
+        Console.WriteLine(
+        $"{tripIds[i],4} {Fit(drivers[i], 15)} {Fit(vehicles[i], 12)} {Fit(origins[i], 12)} {Fit(destTitle, 14)} {dates[i]:dd.MM.yyyy} {distances[i],8:F1} {matchedFields}");
     }
     static void SeedData(
     int[] tripIds,
