@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Globalization;
+using System.IO;
 using System.Text;
 
 class Program
@@ -43,6 +44,14 @@ class Program
         int userCount = 0;
         int nextUserId = 1;
 
+        Console.WriteLine($"Папка даних: {PathTo("")}");
+        Console.WriteLine($"Файл рейсів: {PathTo("trips.txt")}");
+        LoadTrips(
+            tripIds, drivers, vehicles, origins, destinationIds,
+            dates, distances, cargoWeights, fuelUsages,
+            ref count, ref nextId);
+        Pause();
+
         EnsureDefaultAdmin(
             userIds, logins, passwordHashes, fullNames, roles, userActive,
             ref userCount, ref nextUserId);
@@ -67,6 +76,197 @@ class Program
                 destIds, destNames, destActive,
                 ref destCount, ref nextDestId);
         }
+    }
+
+    static string PathTo(string name)
+    {
+        return Path.Combine(AppContext.BaseDirectory, name);
+    }
+
+    static void SaveTrips(
+        string currentRole,
+        int[] tripIds,
+        string[] drivers,
+        string[] vehicles,
+        string[] origins,
+        int[] destinationIds,
+        DateTime[] dates,
+        double[] distances,
+        double[] cargoWeights,
+        string[] fuelUsages,
+        int count)
+    {
+        if (!EnsureAdmin(currentRole))
+        {
+            return;
+        }
+
+        string path = PathTo("trips.txt");
+        string[] lines = new string[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            lines[i] = tripIds[i] + ";"
+                + drivers[i] + ";"
+                + vehicles[i] + ";"
+                + origins[i] + ";"
+                + destinationIds[i] + ";"
+                + dates[i].ToString("dd.MM.yyyy", CultureInfo.InvariantCulture) + ";"
+                + distances[i].ToString(CultureInfo.InvariantCulture) + ";"
+                + cargoWeights[i].ToString(CultureInfo.InvariantCulture) + ";"
+                + fuelUsages[i];
+        }
+
+        try
+        {
+            File.WriteAllLines(path, lines, Encoding.UTF8);
+            Console.WriteLine($"Збережено рейсів: {count} ({path}).");
+        }
+        catch (IOException e)
+        {
+            Console.WriteLine($"Не вдалося зберегти рейси: {e.Message}");
+        }
+    }
+
+    static void LoadTrips(
+        int[] tripIds,
+        string[] drivers,
+        string[] vehicles,
+        string[] origins,
+        int[] destinationIds,
+        DateTime[] dates,
+        double[] distances,
+        double[] cargoWeights,
+        string[] fuelUsages,
+        ref int count,
+        ref int nextId)
+    {
+        string path = PathTo("trips.txt");
+
+        if (!File.Exists(path))
+        {
+            Console.WriteLine("Файл рейсів не знайдено, починаємо з порожнього сховища.");
+            return;
+        }
+
+        string[] lines;
+
+        try
+        {
+            lines = File.ReadAllLines(path, Encoding.UTF8);
+        }
+        catch (IOException e)
+        {
+            Console.WriteLine($"Не вдалося прочитати файл рейсів: {e.Message}");
+            return;
+        }
+
+        count = 0;
+        int maxId = 0;
+        int skipped = 0;
+
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].Trim().Length == 0)
+            {
+                continue;
+            }
+
+            if (count == Capacity)
+            {
+                Console.WriteLine("Досягнуто місткості масиву рейсів, решту рядків пропущено.");
+                break;
+            }
+
+            string[] parts = lines[i].Split(';');
+
+            if (parts.Length != 9)
+            {
+                skipped++;
+                continue;
+            }
+
+            if (!int.TryParse(parts[0].Trim(), out int id) || id <= 0)
+            {
+                skipped++;
+                continue;
+            }
+
+            string driver = Normalize(parts[1]);
+            string vehicle = Normalize(parts[2]).ToUpper();
+            string origin = Normalize(parts[3]);
+
+            if (!LooksLikeName(driver) || !LooksLikeVehicle(vehicle) || !LooksLikeName(origin))
+            {
+                skipped++;
+                continue;
+            }
+
+            if (!int.TryParse(parts[4].Trim(), out int destId) || destId <= 0)
+            {
+                skipped++;
+                continue;
+            }
+
+            bool dateOk = DateTime.TryParseExact(
+                parts[5].Trim(),
+                "dd.MM.yyyy",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out DateTime date);
+
+            if (!dateOk || date.Year < 1900)
+            {
+                skipped++;
+                continue;
+            }
+
+            bool distOk = double.TryParse(
+                parts[6].Trim(),
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out double distance);
+
+            bool weightOk = double.TryParse(
+                parts[7].Trim(),
+                NumberStyles.Float,
+                CultureInfo.InvariantCulture,
+                out double cargoWeight);
+
+            if (!distOk || distance <= 0 || !weightOk || cargoWeight < 0)
+            {
+                skipped++;
+                continue;
+            }
+
+            string fuelRaw = Normalize(parts[8]).Replace(',', '.');
+
+            if (!double.TryParse(fuelRaw, NumberStyles.Float, CultureInfo.InvariantCulture, out double fuelVal) || fuelVal < 0)
+            {
+                skipped++;
+                continue;
+            }
+
+            tripIds[count] = id;
+            drivers[count] = driver;
+            vehicles[count] = vehicle;
+            origins[count] = origin;
+            destinationIds[count] = destId;
+            dates[count] = date;
+            distances[count] = distance;
+            cargoWeights[count] = cargoWeight;
+            fuelUsages[count] = fuelVal.ToString("0.##", CultureInfo.InvariantCulture);
+
+            if (id > maxId)
+            {
+                maxId = id;
+            }
+
+            count++;
+        }
+
+        nextId = maxId + 1;
+        Console.WriteLine($"Завантажено рейсів: {count}. Пропущено битих рядків: {skipped}.");
     }
 
     static void EnsureDefaultAdmin(
@@ -150,25 +350,22 @@ class Program
             Pause();
         }
     }
-
     static bool Register(
-        int[] userIds,
-        string[] logins,
-        int[] passwordHashes,
-        string[] fullNames,
-        string[] roles,
-        bool[] userActive,
-        ref int userCount,
-        ref int nextUserId)
+    int[] userIds,
+    string[] logins,
+    int[] passwordHashes,
+    string[] fullNames,
+    string[] roles,
+    bool[] userActive,
+    ref int userCount,
+    ref int nextUserId)
     {
         if (userCount == UserCapacity)
         {
             Console.WriteLine("Більше користувачів додати не можна.");
             return false;
         }
-
         string login = ReadLoginText("Логін (3-20 символів, без пробілів): ", 3, 20);
-
         for (int i = 0; i < userCount; i++)
         {
             if (string.Equals(logins[i], login, StringComparison.OrdinalIgnoreCase))
@@ -177,123 +374,97 @@ class Program
                 return false;
             }
         }
-
         string password = ReadPassword("Пароль (мін. 4 символи): ");
-
         if (password.Length < 4)
         {
             Console.WriteLine("Пароль закороткий (потрібно щонайменше 4 символи).");
             return false;
         }
-
         string fullName = ReadNameText("Прізвище та ім'я: ", 2, 40);
-
         userIds[userCount] = nextUserId;
         logins[userCount] = login;
         passwordHashes[userCount] = PasswordHash(password);
         fullNames[userCount] = fullName;
         roles[userCount] = "користувач";
         userActive[userCount] = true;
-
         userCount++;
         nextUserId++;
-
         Console.WriteLine($"Користувача {login} створено з роллю «користувач».");
         return true;
     }
-
     static int Login(
-        string[] logins,
-        int[] passwordHashes,
-        bool[] userActive,
-        int userCount)
+    string[] logins,
+    int[] passwordHashes,
+    bool[] userActive,
+    int userCount)
     {
         Console.Write("Логін: ");
         string login = Normalize(Console.ReadLine());
-
         string password = ReadPassword("Пароль: ");
-
         if (login.Length == 0 || password.Length == 0)
         {
             Console.WriteLine("Неправильний логін або пароль.");
             return -1;
         }
-
         int hash = PasswordHash(password);
-
         for (int i = 0; i < userCount; i++)
         {
             if (string.Equals(logins[i], login, StringComparison.OrdinalIgnoreCase)
-                && passwordHashes[i] == hash
-                && userActive[i])
+            && passwordHashes[i] == hash
+            && userActive[i])
             {
                 return i;
             }
         }
-
         Console.WriteLine("Неправильний логін або пароль.");
         return -1;
     }
-
     static void ChangePassword(
-        int currentUserIndex,
-        int[] passwordHashes)
+    int currentUserIndex,
+    int[] passwordHashes)
     {
         string currentPassword = ReadPassword("Поточний пароль: ");
-
         if (PasswordHash(currentPassword) != passwordHashes[currentUserIndex])
         {
             Console.WriteLine("Поточний пароль неправильний.");
             return;
         }
-
         string newPassword = ReadPassword("Новий пароль (мін. 4 символи): ");
-
         if (newPassword.Length < 4)
         {
             Console.WriteLine("Пароль закороткий (потрібно щонайменше 4 символи).");
             return;
         }
-
         string confirmPassword = ReadPassword("Повторіть новий пароль: ");
-
         if (newPassword != confirmPassword)
         {
             Console.WriteLine("Нові паролі не збігаються.");
             return;
         }
-
         passwordHashes[currentUserIndex] = PasswordHash(newPassword);
         Console.WriteLine("Пароль успішно змінено.");
     }
-
     static int PasswordHash(string password)
     {
         int hash = 7;
-
         for (int i = 0; i < password.Length; i++)
         {
             hash = hash * 31 + (int)password[i];
         }
-
         return hash;
     }
-
     static string ReadPassword(string prompt)
     {
         Console.Write(prompt);
         string password = "";
-
         while (true)
         {
             ConsoleKeyInfo key = Console.ReadKey(true);
-
             if (key.Key == ConsoleKey.Enter)
             {
                 Console.WriteLine();
                 return password;
             }
-
             if (key.Key == ConsoleKey.Backspace)
             {
                 if (password.Length > 0)
@@ -301,10 +472,8 @@ class Program
                     password = password.Substring(0, password.Length - 1);
                     Console.Write("\b \b");
                 }
-
                 continue;
             }
-
             if (!char.IsControl(key.KeyChar))
             {
                 password += key.KeyChar;
@@ -312,54 +481,49 @@ class Program
             }
         }
     }
-
     static bool IsAdmin(string role)
     {
         return string.Equals(role, "адміністратор", StringComparison.OrdinalIgnoreCase);
     }
-
     static bool EnsureAdmin(string role)
     {
         if (IsAdmin(role))
         {
             return true;
         }
-
         Console.WriteLine("Відмовлено в доступі: ця дія доступна лише адміністратору.");
         return false;
     }
-
     static void RunMainMenu(
-        int currentUserIndex,
-        int[] userIds,
-        string[] logins,
-        int[] passwordHashes,
-        string[] fullNames,
-        string[] roles,
-        bool[] userActive,
-        int userCount,
-        int[] tripIds,
-        string[] drivers,
-        string[] vehicles,
-        string[] origins,
-        int[] destinationIds,
-        DateTime[] dates,
-        double[] distances,
-        double[] cargoWeights,
-        string[] fuelUsages,
-        ref int count,
-        ref int nextId,
-        int[] destIds,
-        string[] destNames,
-        bool[] destActive,
-        ref int destCount,
-        ref int nextDestId)
+    int currentUserIndex,
+    int[] userIds,
+    string[] logins,
+    int[] passwordHashes,
+    string[] fullNames,
+    string[] roles,
+    bool[] userActive,
+    int userCount,
+    int[] tripIds,
+    string[] drivers,
+    string[] vehicles,
+    string[] origins,
+    int[] destinationIds,
+    DateTime[] dates,
+    double[] distances,
+    double[] cargoWeights,
+    string[] fuelUsages,
+    ref int count,
+    ref int nextId,
+    int[] destIds,
+    string[] destNames,
+    bool[] destActive,
+    ref int destCount,
+    ref int nextDestId)
     {
         while (true)
         {
             string currentRole = roles[currentUserIndex];
             bool admin = IsAdmin(currentRole);
-
             Console.Clear();
             Console.WriteLine("=== Транспортна компанія ===");
             Console.WriteLine($"Користувач: {logins[currentUserIndex]} ({currentRole})");
@@ -425,6 +589,27 @@ class Program
                     destinationIds, dates, distances, count,
                     destIds, destNames, destCount);
                     break;
+                case "7":
+                    SaveTrips(
+                    currentRole,
+                    tripIds, drivers, vehicles, origins, destinationIds,
+                    dates, distances, cargoWeights, fuelUsages, count);
+                    break;
+                case "8":
+                    if (EnsureAdmin(currentRole))
+                    {
+                        LoadTrips(
+                        tripIds, drivers, vehicles, origins, destinationIds,
+                        dates, distances, cargoWeights, fuelUsages,
+                        ref count, ref nextId);
+                    }
+                    break;
+                case "9":
+                    if (EnsureAdmin(currentRole))
+                    {
+                        Console.WriteLine("Поки не зроблено.");
+                    }
+                    break;
                 case "10":
                     SeedData(
                     currentRole,
@@ -448,14 +633,6 @@ class Program
                     break;
                 case "14":
                     ChangePassword(currentUserIndex, passwordHashes);
-                    break;
-                case "7":
-                case "8":
-                case "9":
-                    if (EnsureAdmin(currentRole))
-                    {
-                        Console.WriteLine("Поки не зроблено.");
-                    }
                     break;
                 case "0":
                     return;
