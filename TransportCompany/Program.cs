@@ -50,8 +50,7 @@ class Program
     {
         if (!IsAdmin()) { Console.WriteLine("Лише для адміністратора."); return; }
         int m = ReadInt("1 - експорт у CSV, 2 - імпорт із CSV: ", 1, 2);
-        if (m == 1) ExportCsv();
-        else Console.WriteLine("Імпорт із CSV буде додано наступним кроком.");
+        if (m == 1) ExportCsv(); else ImportCsv();
     }
 
     static void ExportCsv()
@@ -74,9 +73,74 @@ class Program
             File.WriteAllLines(path, lines, Encoding.UTF8);
             Console.WriteLine($"Вивантажено: {count} записів у {path}");
         }
-        catch (DirectoryNotFoundException) { Console.WriteLine("Помилка: теку не знайдено."); }
-        catch (UnauthorizedAccessException) { Console.WriteLine("Помилка: немає прав на запис у trips.csv."); }
         catch (IOException e) { Console.WriteLine($"Помилка запису ({e.Message}). Можливо, файл відкритий в Excel."); }
+    }
+
+    static void ImportCsv()
+    {
+        string path = PathTo("trips.csv");
+        string[] lines;
+
+        try { lines = File.ReadAllLines(path, Encoding.UTF8); }
+        catch (FileNotFoundException) { Console.WriteLine("Файл trips.csv не знайдено."); return; }
+        catch (IOException e) { Console.WriteLine($"Помилка читання ({e.Message})."); return; }
+
+        count = 0;
+        nextId = 1;
+        int read = 0, ok = 0, bad = 0;
+        string report = "";
+        bool firstChecked = false;
+
+        for (int i = 0; i < lines.Length; i++)
+        {
+            if (lines[i].Trim().Length == 0) continue;
+            string[] p = lines[i].Split(CsvSep);
+
+            if (!firstChecked)
+            {
+                firstChecked = true;
+                if (!int.TryParse(p[0].Trim().Trim('"'), out _)) continue;
+            }
+
+            read++;
+            if (count == Cap) break;
+
+            if (p.Length != 10)
+            {
+                bad++; report += $"  рядок {i + 1}: полів {p.Length} замість 10\n"; continue;
+            }
+
+            string drv = Norm(p[1].Trim('"')), veh = Norm(p[2].Trim('"')).ToUpper(), org = Norm(p[3].Trim('"'));
+            if (!int.TryParse(p[0].Trim(), out int id) || id <= 0 || !IsName(drv) || !IsVeh(veh) || !IsName(org))
+            {
+                bad++; report += $"  рядок {i + 1}: некоректний код або текстові поля\n"; continue;
+            }
+            if (!int.TryParse(p[4].Trim(), out int dId) || dId <= 0)
+            {
+                bad++; report += $"  рядок {i + 1}: некоректний код пункту «{p[4]}»\n"; continue;
+            }
+            if (!DateTime.TryParseExact(p[6].Trim(), "dd.MM.yyyy", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime dt) || dt.Year < 1900)
+            {
+                bad++; report += $"  рядок {i + 1}: дата «{p[6]}» не існує\n"; continue;
+            }
+            if (!double.TryParse(p[7].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double dst) || dst <= 0 ||
+                !double.TryParse(p[8].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double wgt) || wgt < 0 ||
+                !double.TryParse(Norm(p[9].Trim('"')).Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double fl) || fl < 0)
+            {
+                bad++; report += $"  рядок {i + 1}: помилка у числових показниках\n"; continue;
+            }
+
+            tripIds[count] = id;
+            if (id >= nextId) nextId = id + 1;
+            drivers[count] = drv; vehicles[count] = veh; origins[count] = org;
+            destIds[count] = dId; dates[count] = dt; dists[count] = dst; weights[count] = wgt;
+            fuels[count] = fl.ToString("0.##", CultureInfo.InvariantCulture);
+            count++; ok++;
+        }
+
+        if (ok > 0) dirty = true;
+        Console.WriteLine($"\nПрочитано рядків: {read}\nПрийнято: {ok}\nВідкинуто: {bad}");
+        if (report.Length > 0) Console.Write(report);
     }
 
     static bool ConfirmExit()
@@ -159,7 +223,6 @@ class Program
         dirty = false;
         Console.WriteLine($"Завантажено: довідник ({dCount}), рейси ({count}), користувачі ({uCount}).");
     }
-
     static int AuthLoop()
     {
         while (true)
@@ -192,7 +255,6 @@ class Program
             Pause();
         }
     }
-
     static bool MainMenu()
     {
         while (true)
@@ -203,7 +265,6 @@ class Program
                 Console.WriteLine("1-всі  2-додати  3-пошук  4-змінити  5-видалити  6-зведена  7-зберегти\n8-завантажити  9-CSV  10-тестові  11-підсумки  12-довідник  13-коди  14-пароль  15-вихід з акаунту  0-вихід");
             else
                 Console.WriteLine("1-всі  3-пошук  6-зведена  11-підсумки  13-коди  14-пароль  15-вихід з акаунту  0-вихід");
-
             string c = Norm(Console.ReadLine());
             Console.WriteLine();
             switch (c)
@@ -407,7 +468,7 @@ class Program
     {
         while (true)
         {
-            Console.Write(cur == null ? l : $"{l} [{cur:F1}]: ");
+            Console.Write(cur == null ? l : $"{l} [{cur}]: ");
             string s = Norm(Console.ReadLine()).Replace(',', '.');
             if (s.Length == 0 && cur != null) return cur.Value;
             if (double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out double v) && v >= min && v <= max) return v;
